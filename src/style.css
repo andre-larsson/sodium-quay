@@ -43,6 +43,10 @@ kbd{font:inherit;font-size:.7rem;border:1px solid currentColor;padding:0 4px;opa
 #boss{top:18px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;width:min(40vw,420px)}
 #boss .bar{width:100%;height:10px;border:1px solid var(--signal);padding:1px}
 #boss .bar i{display:block;height:100%;width:100%;background:var(--signal);transition:width .15s}
+#heat{bottom:20px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;width:min(30vw,300px)}
+#heat .lbl{color:var(--amber);text-shadow:0 1px 0 rgba(0,0,0,.8)}
+#heat .bar{width:100%;height:8px;border:1px solid var(--amber);padding:1px}
+#heat .bar i{display:block;height:100%;width:100%;background:var(--amber)}
 #banner{top:22%;left:16px;right:16px;flex-direction:column;align-items:center;text-align:center;opacity:0;transition:opacity .3s}
 #banner.show{opacity:1}
 #banner strong{font-family:var(--display);font-weight:900;font-size:clamp(2.2rem,8vw,5rem);line-height:.92;text-transform:uppercase;text-shadow:0 3px 0 rgba(0,0,0,.55);text-wrap:balance}

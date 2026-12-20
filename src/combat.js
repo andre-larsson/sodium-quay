@@ -2,7 +2,7 @@ import { T } from './three.js';
 import { rnd, clamp, tmpA, tmpB } from './util.js';
 import { camera, view } from './gfx.js';
 import { mat } from './assets.js';
-import { game, pl, world, overlay, hooks, WEAP, mult } from './state.js';
+import { game, pl, world, overlay, hooks, WEAP, HEAT_TIME, mult } from './state.js';
 import { sfx } from './audio.js';
 import { burst, boomFx, flashLight } from './effects.js';
 import { part, glow, addEnt, entRemove, proxy, rebuildHits } from './world.js';
@@ -31,6 +31,7 @@ export function hurt(n, force) {
 export function grant(item, pos) {
   sfx.pick();
   if (item === 'med') { game.health = Math.min(game.maxHealth, game.health + 2); banner('Med kit', '+2 health', 1100); }
+  else if (item === 'thermal') { game.heat = HEAT_TIME; banner('Heat sight', 'Raiders glow for ' + HEAT_TIME + ' seconds', 1300); }
   else { setWeapon(item); banner(WEAP[item].name, item === 'auto' ? 'Hold to fire' : 'Wide spread', 1300); }
   addScore(100, pos, ''); game.hudDirty = true;
 }
@@ -38,7 +39,7 @@ export function grant(item, pos) {
 /* ---- thrown and fired things that fly at the player and can be shot down */
 export function launch(from, kind) {
   const g = new T.Group(); g.position.copy(from);
-  part(g, .26, .26, .26, mat(kind === 'rocket' ? 0xdfe6e8 : 0x2e3a2c, { em: .5 }), 0, -.13, 0);
+  part(g, .26, .26, .26, mat(kind === 'rocket' ? 0xdfe6e8 : 0x2e3a2c, { em: .5, heat: .9 }), 0, -.13, 0);
   const gl = glow(0, 0, 0, 0xff5a36, kind === 'rocket' ? 2.4 : 1.7, g);
   world.G.add(g);
   const e = {

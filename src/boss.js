@@ -19,10 +19,10 @@ export function spawnBoss() {
   const g = new T.Group(); g.rotation.order = 'YXZ'; g.scale.setScalar(1.3);
   const hull = mat(0x3c4c4f, { em: .3 }), red = mat(0xe2452b, { em: .5 }), dark = mat(0x1a2124, { em: .25 });
   part(g, 3, 1.3, 9, hull, 0, -.3, 0); part(g, 2.1, 1.1, 2, hull, 0, -.2, 5.2); part(g, 3.06, .22, 9.06, red, 0, .45, 0);
-  part(g, 2, 1.3, 2.6, dark, 0, 1, -1); part(g, 2.04, .3, 2.64, mat(0xffe2a8, { basic: 1 }), 0, 1.7, -1);
+  part(g, 2, 1.3, 2.6, dark, 0, 1, -1); part(g, 2.04, .3, 2.64, mat(0xffe2a8, { basic: 1, heat: .6 }), 0, 1.7, -1);
   part(g, 1.1, .5, 1.1, dark, 0, 1, 2.4); part(g, .18, .18, 1.7, dark, 0, 1.25, 3.3);
-  part(g, 1.3, .7, 1.2, dark, 0, 1, -3.4);
-  part(g, .5, .5, .5, mat(0x7ff3ff, { basic: 1, fog: false }), 0, 2.3, -1);
+  part(g, 1.3, .7, 1.2, mat(0x1a2124, { em: .25, heat: .7 }), 0, 1, -3.4);   // the engine housing runs hot
+  part(g, .5, .5, .5, mat(0x7ff3ff, { basic: 1, fog: false, heat: 1 }), 0, 2.3, -1);
   const cg = glow(0, 2.55, -1, 0x7ff3ff, 2.6, g);
   world.G.add(g);
   const max = DIFF[game.diff].boss;

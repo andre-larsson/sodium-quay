@@ -1,11 +1,11 @@
 import { T, V3 } from './three.js';
 import { rnd, clamp, smooth, tmpA, tmpB } from './util.js';
 import { camera } from './gfx.js';
-import { mat } from './assets.js';
+import { mat, prism, coatTex, legTex, maskTex, faceTex, vestTex, grainTex, PLANE, SHADOW } from './assets.js';
 import { game, world, mult } from './state.js';
 import { sfx } from './audio.js';
 import { burst, boomFx } from './effects.js';
-import { part, addEnt, entRemove, proxy } from './world.js';
+import { part, strut, addEnt, entRemove, proxy } from './world.js';
 import { banner } from './ui.js';
 import { addScore, hurt, launch, tracer } from './combat.js';
 
@@ -24,42 +24,55 @@ import { addScore, hurt, launch, tracer } from './combat.js';
    States: wait -> rise or run -> aim -> (fire) -> duck -> rise ... ; cower for workers; dying. */
 
 const FIG = {
-  grunt: { coat: 0xe2452b, legs: 0x20262b, head: 0x14181b },
-  heavy: { coat: 0xb5351f, legs: 0x20262b, head: 0x14181b },
-  thrower: { coat: 0xe2452b, legs: 0x3a2a22, head: 0x14181b },
-  worker: { coat: 0x2d4f7c, legs: 0x2d4f7c, head: 0xd9a37a }
+  grunt: { coat: 0xe2452b, legs: 0x20262b },
+  heavy: { coat: 0xb5351f, legs: 0x20262b },
+  thrower: { coat: 0xe2452b, legs: 0x3a2a22 },
+  worker: { coat: 0x2d4f7c, legs: 0x2d4f7c }
 };
 
+/* Low-polygon people, as on a 32-bit console: prisms with a painted face, coat and boots.
+   A figure stands on its origin and faces +z. The heat values are for the heat sight:
+   raiders run hot, a worker's vest and hard hat stay cool, guns and armour are cold. */
+const LEG = prism(5, 1.35), TORSO = prism(8, 1.16), HEAD = prism(6, .9), ARM = prism(5, .8), CAP = prism(6, .75), BAND = prism(8, 1.02);
+
 export function makeFigure(kind) {
-  const g = new T.Group(), c = FIG[kind]; g.rotation.order = 'YXZ';
-  const coat = mat(c.coat, { em: .42 }), legs = mat(c.legs, { em: .3 }), head = mat(c.head, { em: .35 });
-  const l1 = part(g, .2, .82, .22, legs, -.13, 0, 0), l2 = part(g, .2, .82, .22, legs, .13, 0, 0);
-  part(g, .54, .62, .3, coat, 0, .82, 0);
-  part(g, .25, .27, .25, head, 0, 1.47, 0);
-  if (kind === 'worker') {
-    // lime vest with bands, white hard hat, hands up
-    const vest = mat(0xc9f23a, { em: .8 }), band = mat(0xe8f0f2, { em: .8 });
-    part(g, .58, .44, .34, vest, 0, .96, 0);
-    part(g, .6, .06, .36, band, 0, 1.06, 0); part(g, .6, .06, .36, band, 0, 1.24, 0);
-    part(g, .31, .13, .33, mat(0xf4f7f8, { em: .75 }), 0, 1.7, 0);
-    part(g, .13, .55, .13, coat, -.35, 1.36, 0); part(g, .13, .55, .13, coat, .35, 1.36, 0);
-    part(g, .13, .12, .13, head, -.35, 1.91, 0); part(g, .13, .12, .13, head, .35, 1.91, 0);
-  } else {
-    // red coat, masked head with a bright visor slit, arms forward on a gun
-    part(g, .2, .06, .03, mat(0xffe2a8, { basic: 1, fog: false }), 0, 1.58, .13);
-    part(g, .13, .13, .5, coat, -.24, 1.22, .28); part(g, .13, .13, .5, coat, .24, 1.22, .28);
-    part(g, .07, .13, .62, mat(0x0c0f11, { em: .1 }), 0, 1.24, .6);
+  const g = new T.Group(), c = FIG[kind], raider = kind !== 'worker'; g.rotation.order = 'YXZ';
+  const hot = raider ? .85 : .6;
+  const coat = mat(c.coat, { map: coatTex, em: .42, heat: hot }), legs = mat(c.legs, { map: legTex, em: .3, heat: hot - .15 });
+  const head = mat(0xffffff, { map: raider ? maskTex : faceTex, em: raider ? .4 : .5, heat: raider ? 1 : .8 });
+  const sh = new T.Mesh(PLANE, SHADOW); sh.rotation.x = -Math.PI / 2; sh.scale.set(1, .75, 1); sh.position.y = .09; g.add(sh);
+  const l1 = part(g, .2, .84, .22, legs, -.13, 0, 0, LEG), l2 = part(g, .2, .84, .22, legs, .13, 0, 0, LEG);
+  part(g, .56, .64, .34, coat, 0, .82, 0, TORSO);
+  part(g, .29, .29, .29, head, 0, 1.46, 0, HEAD);
+  if (raider) {
+    // arms forward on a gun
+    const gun = mat(0x0c0f11, { map: grainTex, em: .1 }), glove = mat(0x14181b, { em: .2, heat: .5 });
+    strut(g, ARM, .16, coat, new V3(-.28, 1.37, .02), new V3(-.08, 1.29, .5));
+    strut(g, ARM, .16, coat, new V3(.28, 1.37, .02), new V3(.08, 1.29, .5));
+    part(g, .2, .1, .12, glove, 0, 1.23, .5);
+    part(g, .07, .11, .62, gun, 0, 1.27, .6);
     if (kind === 'heavy') {
-      const st = mat(0x76838f, { em: .4 });
-      part(g, .62, .5, .38, st, 0, .9, 0); part(g, .31, .14, .31, st, 0, 1.68, 0);
-      part(g, .2, .12, .34, st, -.37, 1.34, 0); part(g, .2, .12, .34, st, .37, 1.34, 0);
+      // steel chest plate, helmet and shoulder guards
+      const st = mat(0x76838f, { map: grainTex, em: .4, heat: .25 });
+      part(g, .66, .5, .42, st, 0, .92, 0, TORSO); part(g, .35, .17, .35, st, 0, 1.64, 0, CAP);
+      part(g, .15, .1, .3, st, -.33, 1.39, 0); part(g, .15, .1, .3, st, .33, 1.39, 0);
       g.scale.setScalar(1.18);
-    } else {
-      part(g, .29, .08, .29, mat(0x14181b, { em: .2 }), 0, 1.72, 0);
-      if (kind === 'thrower') { const ye = mat(0xf2c230, { em: .6 }); part(g, .56, .1, .32, ye, 0, 1.1, 0); part(g, .3, .09, .3, ye, 0, 1.74, 0); }
+    } else if (kind === 'thrower') {
+      // yellow belt and cap
+      const ye = mat(0xf2c230, { em: .6, heat: .6 });
+      part(g, .6, .1, .37, ye, 0, 1.1, 0, BAND); part(g, .33, .12, .33, ye, 0, 1.68, 0, CAP);
+    } else part(g, .32, .1, .32, mat(0x14181b, { em: .2, heat: .7 }), 0, 1.69, 0, CAP);
+  } else {
+    // lime vest with bands, white hard hat, hands up
+    const white = mat(0xf4f7f8, { em: .75, heat: .15 }), skin = mat(0xd9a37a, { em: .35, heat: .8 });
+    part(g, .61, .46, .38, mat(0xffffff, { map: vestTex, em: .8, heat: .3 }), 0, .97, 0, TORSO);
+    part(g, .35, .14, .35, white, 0, 1.68, 0, CAP); part(g, .37, .03, .44, white, 0, 1.68, .03);
+    for (const s of [-1, 1]) {
+      strut(g, ARM, .15, coat, new V3(s * .29, 1.38, 0), new V3(s * .38, 1.9, 0));
+      part(g, .12, .13, .12, skin, s * .38, 1.88, 0);
     }
   }
-  g.userData.legs = [l1, l2];
+  g.userData.legs = [l1, l2]; g.userData.shadow = sh;
   return g;
 }
 
@@ -115,7 +128,7 @@ export function figGone(e, safe) {
 export function figKill(e, head, silent) {
   if (e.state === 'dying' || e.state === 'wait') return;
   const hp = headPos(e);
-  e.state = 'dying'; e.t = 0; e.hittable = false; e.tele = 0; world.hitDirty = true;
+  e.state = 'dying'; e.t = 0; e.hittable = false; e.tele = 0; world.hitDirty = true; e.mesh.userData.shadow.visible = false;
   if (e.wave) e.wave.left--;
   burst(hp, 8, 'red', 3.5, .08);
   if (silent) return;
@@ -128,7 +141,7 @@ export function figKill(e, head, silent) {
 export function workerDown(e) {
   if (e.state === 'dying' || e.state === 'wait') return;
   const hp = headPos(e);
-  e.state = 'dying'; e.t = 0; e.hittable = false; world.hitDirty = true;
+  e.state = 'dying'; e.t = 0; e.hittable = false; world.hitDirty = true; e.mesh.userData.shadow.visible = false;
   game.stats.workersHit++; sfx.bad(); addScore(-1000, hp, ''); banner('Dock worker hit', '−1000 and one health', 1500);
   hurt(1, true);
 }

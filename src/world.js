@@ -1,10 +1,10 @@
 import { T } from './three.js';
 import { world } from './state.js';
-import { mat, glowTex, signTex, UNIT, PLANE, PROXY_MAT } from './assets.js';
+import { mat, heatReg, tiled, glowTex, groundTex, signTex, UNIT, PLANE, PROXY_MAT } from './assets.js';
 
 /* Building blocks for stages. Positions give the BASE of a box: y is where its bottom sits. */
 
-/* A box in the current stage. o: mat options (map, em, basic), ry = yaw,
+/* A box in the current stage. o: mat options (map, em, basic, fog, heat), ry = yaw,
    solid: false = bullets pass through, parent = add to a group instead of the stage. */
 export function box(w, h, d, color, x, y, z, o) {
   o = o || {};
@@ -17,30 +17,40 @@ export function box(w, h, d, color, x, y, z, o) {
 }
 
 export function ground(color, size) {
-  const m = new T.Mesh(PLANE, mat(color)); m.scale.set(size, size, 1); m.rotation.x = -Math.PI / 2;
+  const m = new T.Mesh(PLANE, mat(color, { map: tiled(groundTex, size / 4, size / 4) })); m.scale.set(size, size, 1); m.rotation.x = -Math.PI / 2;
   world.G.add(m); world.solids.push(m); return m;
 }
 
-/* a box that belongs to a group (figures, the gunboat); y is the base, as with box() */
-export function part(g, w, h, d, m, x, y, z) {
-  const b = new T.Mesh(UNIT, m); b.scale.set(w, h, d); b.position.set(x, y + h / 2, z); g.add(b); return b;
+/* a box that belongs to a group (figures, the gunboat); y is the base, as with box().
+   geo = another shape for it, such as a prism() from assets.js */
+export function part(g, w, h, d, m, x, y, z, geo) {
+  const b = new T.Mesh(geo || UNIT, m); b.scale.set(w, h, d); b.position.set(x, y + h / 2, z); g.add(b); return b;
 }
 
-export function glow(x, y, z, color, size, parent) {
-  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+/* a shape of thickness w that runs from point a to point b in a group: arms */
+const UP = new T.Vector3(0, 1, 0), tmpD = new T.Vector3();
+export function strut(g, geo, w, m, a, b) {
+  const s = new T.Mesh(geo, m), L = tmpD.subVectors(b, a).length();
+  s.scale.set(w, L, w); s.position.copy(a).addScaledVector(tmpD, .5); s.quaternion.setFromUnitVectors(UP, tmpD.normalize()); g.add(s); return s;
+}
+
+/* a soft light; fog = false for far beacons that must show through the fog */
+export function glow(x, y, z, color, size, parent, fog) {
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: fog !== false }));
   s.scale.set(size, size, 1); s.position.set(x, y, z); (parent || world.G).add(s); return s;
 }
 
 /* a pool of lamp light painted on the ground */
 const poolMats = {};
 export function pool(x, z, color, r, y) {
-  const pm = poolMats[color] || (poolMats[color] = new T.MeshBasicMaterial({ map: glowTex, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: .42 }));
+  // a heat camera does not see light on the ground, so the heat sight hides the pools
+  const pm = poolMats[color] || (poolMats[color] = heatReg(new T.MeshBasicMaterial({ map: glowTex, color, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: .3 }), -1));
   const m = new T.Mesh(PLANE, pm); m.rotation.x = -Math.PI / 2; m.scale.set(r * 2, r * 2, 1); m.position.set(x, (y || 0) + .03, z);
   world.G.add(m); return m;
 }
 
 export function sign(txt, w, h, x, y, z, ry, fg, bg) {
-  const m = new T.Mesh(PLANE, new T.MeshBasicMaterial({ map: signTex(txt, fg || '#081419', bg || '#ffb238') }));
+  const m = new T.Mesh(PLANE, mat(0xffffff, { basic: 1, map: signTex(txt, fg || '#081419', bg || '#ffb238') }));
   m.scale.set(w, h, 1); m.position.set(x, y, z); m.rotation.y = ry || 0; world.G.add(m); return m;
 }
 

@@ -1,13 +1,13 @@
 import { T, V3 } from './three.js';
 import { rnd } from './util.js';
-import { scene, camera, flash } from './gfx.js';
-import { mat, glowTex, UNIT } from './assets.js';
+import { scene, camera, flash, view } from './gfx.js';
+import { mat, heatReg, glowTex, UNIT } from './assets.js';
 
 /* ---- particles: a fixed pool of small cubes, reused in a ring */
 const PM = {
-  spark: new T.MeshBasicMaterial({ color: 0xffc466 }), hot: new T.MeshBasicMaterial({ color: 0xff6a3a }),
-  dark: mat(0x2a3034), wood: mat(0xb08a55, { em: .2 }), glass: new T.MeshBasicMaterial({ color: 0xbfe9ff }),
-  snow: new T.MeshBasicMaterial({ color: 0xdfeaf0 }), red: new T.MeshBasicMaterial({ color: 0xe2452b }), teal: new T.MeshBasicMaterial({ color: 0x35c2c8 })
+  spark: mat(0xffc466, { basic: 1, heat: .9 }), hot: mat(0xff6a3a, { basic: 1, heat: 1 }),
+  dark: mat(0x2a3034), wood: mat(0xb08a55, { em: .2 }), glass: mat(0xbfe9ff, { basic: 1 }),
+  snow: mat(0xdfeaf0, { basic: 1 }), red: mat(0xe2452b, { basic: 1, heat: .8 }), teal: mat(0x35c2c8, { basic: 1, heat: .4 })
 };
 const parts = [];
 for (let i = 0; i < 260; i++) { const m = new T.Mesh(UNIT, PM.spark); m.visible = false; scene.add(m); parts.push({ m, v: new V3(), life: 0, g: 9 }); }
@@ -60,11 +60,13 @@ export function fxUpdate(dt) {
 const SN = 800, snowPos = new Float32Array(SN * 3);
 for (let i = 0; i < SN; i++) { snowPos[i * 3] = rnd(-22, 22); snowPos[i * 3 + 1] = rnd(0, 16); snowPos[i * 3 + 2] = rnd(-22, 22); }
 const snowGeo = new T.BufferGeometry(); snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3));
-export const snow = new T.Points(snowGeo, new T.PointsMaterial({ color: 0xe6f0f1, size: .1, transparent: true, opacity: .85, depthWrite: false }));
+export const snow = new T.Points(snowGeo, heatReg(new T.PointsMaterial({ color: 0xe6f0f1, size: .1, transparent: true, opacity: .85, depthWrite: false })));
 snow.frustumCulled = false; scene.add(snow);
 
 export function snowUpdate(dt) {
   if (!snow.visible) return;
+  // three.js sizes points for the full canvas; the view is drawn view.K times smaller
+  snow.material.size = .075 / view.K;
   const cx = camera.position.x, cz = camera.position.z;
   for (let i = 0; i < SN; i++) {
     const j = i * 3;

@@ -1,6 +1,6 @@
 import { T, V3 } from './three.js';
 import { world } from './state.js';
-import { mat, ribTex, crateTex, hazTex, iconTex, UNIT, CYL, GLASS } from './assets.js';
+import { mat, ribTex, crateTex, hazTex, grainTex, iconTex, UNIT, CYL, GLASS } from './assets.js';
 import { sfx } from './audio.js';
 import { burst } from './effects.js';
 import { box, glow, pool, addEnt, entRemove, proxy } from './world.js';
@@ -30,16 +30,17 @@ export function backStack(R, x, z, alongX) {
 export function crate(x, y, z, ry) { return box(1.3, 1.15, .8, 0, x, y, z, { mat: mat(0xb08a55, { map: crateTex }), ry }); }
 
 export function barrier(x, y, z, ry) {
-  box(2, 1.02, .5, 0x9aa3a6, x, y, z, { ry });
+  box(2, 1.02, .5, 0x9aa3a6, x, y, z, { ry, map: grainTex });
   box(2.02, .2, .52, 0xffb238, x, y + .62, z, { ry, solid: false });
 }
 
 export function farCrane(x, z, ry) {
   const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; world.G.add(g);
-  const P = (w, h, d, px, py, pz) => box(w, h, d, 0x15242c, px, py, pz, { parent: g });
+  // far cranes are unlit and ignore the fog, so they stay a faint outline against the sky
+  const P = (w, h, d, px, py, pz) => box(w, h, d, 0x13232b, px, py, pz, { parent: g, basic: 1, fog: false });
   P(1.5, 38, 1.5, -7, 0, -5); P(1.5, 38, 1.5, 7, 0, -5); P(1.5, 38, 1.5, -7, 0, 5); P(1.5, 38, 1.5, 7, 0, 5);
   P(16, 2, 12, 0, 38, 0); P(3, 2.4, 62, 0, 42, -8); P(1, 9, 1, 0, 44, 0);
-  glow(0, 54, 0, 0xff3b2e, 5, g);
+  glow(0, 54, 0, 0xff3b2e, 5, g, false);
 }
 
 export function forklift(x, z) {
@@ -65,11 +66,11 @@ export function drum(x, z, y) {
   m.userData.ent = e; return addEnt(e);
 }
 
-/* a teal case; item is 'med', 'auto' or 'scatter' */
+/* a teal case; item is 'med', 'auto', 'scatter' or 'thermal' */
 export function supply(x, z, item, y) {
   y = y || 0;
   box(1, .14, .8, 0x6b5a3a, x, y, z, { solid: false });
-  const m = new T.Mesh(UNIT, new T.MeshBasicMaterial({ map: iconTex(item) }));
+  const m = new T.Mesh(UNIT, mat(0xffffff, { basic: 1, map: iconTex(item), heat: .45 }));
   m.scale.set(.8, .6, .6); m.position.set(x, y + .44, z); world.G.add(m);
   const gl = glow(x, y + .5, z, 0x35c2c8, 2.6);
   const pos = new V3(x, y + .5, z);
@@ -83,7 +84,7 @@ export function supply(x, z, item, y) {
 
 /* a lit lamp head with its glow and ground pool; shooting it puts it out */
 export function lampHead(x, y, z, poolY) {
-  const head = new T.Mesh(UNIT, new T.MeshBasicMaterial({ color: 0xffc56a }));
+  const head = new T.Mesh(UNIT, mat(0xffc56a, { basic: 1, heat: 1 }));
   head.scale.set(.6, .16, .34); head.position.set(x, y, z); world.G.add(head);
   const gl = glow(x, y - .1, z, 0xffa53a, 5.5), pm = pool(x, z, 0xffa53a, 7, poolY || 0);
   const e = {
@@ -99,7 +100,7 @@ export function lampHead(x, y, z, poolY) {
 /* a post with a lamp on an arm pointing (dx, dz) */
 export function lampPost(x, z, dx, dz, h) {
   h = h || 7;
-  box(.16, h, .16, 0x2c363b, x, 0, z);
+  box(.16, h, .16, 0x2c363b, x, 0, z, { map: grainTex });
   box(Math.abs(dx) * 1.6 + .1, .1, Math.abs(dz) * 1.6 + .1, 0x2c363b, x + dx * .8, h - .1, z + dz * .8, { solid: false });
   lampHead(x + dx * 1.6, h - .24, z + dz * 1.6);
 }

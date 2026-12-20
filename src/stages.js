@@ -1,7 +1,7 @@
 import { T } from './three.js';
 import { $, rng } from './util.js';
-import { scene, hemi, moon, LIGHT_K } from './gfx.js';
-import { mat, ribTex, crateTex, wrapTex, PLANE } from './assets.js';
+import { scene, hemi, moon, heatView, LIGHT_K } from './gfx.js';
+import { mat, tiled, ribTex, crateTex, wrapTex, groundTex, grainTex, PLANE } from './assets.js';
 import { game, world, overlay } from './state.js';
 import { clearParticles, snow } from './effects.js';
 import { box, ground, glow, sign } from './world.js';
@@ -22,7 +22,7 @@ import { container, stack, backStack, crate, barrier, drum, supply, lampHead, la
    it lists targets that are hidden or off screen from their node, and places where the walk hits scenery. */
 
 function buildYard() {
-  ground(0x1b252b, 600);
+  ground(0x2b363c, 600);
   const R = rng(7), P = 6.2, L = i => -P * i;
   // lane A runs toward -z between two container walls; a height of 0 is a gap raiders step out of
   const LH = [2, 2, 1, 0, 2, 0, 1, 2, 0, 2, 3, 2, 2], RH = [1, 2, 2, 2, 0, 0, 2, 3, 0, 2, 1];
@@ -50,13 +50,14 @@ function buildYard() {
   lampHead(61.6, 7.2, -66); lampHead(61.6, 7.2, -74.8);
   farCrane(-34, -120, .3); farCrane(30, -135, -.2); farCrane(95, -110, 1.2);
   drum(3.4, -35.6); drum(3.9, -36.4); drum(17.4, -67.4); drum(18.2, -67.2);
-  supply(3.2, -41, 'auto'); supply(-3.3, -56, 'med'); supply(26, -73.2, 'scatter');
+  supply(3.2, -41, 'auto'); supply(-3.3, -56, 'med'); supply(26, -73.2, 'scatter'); supply(-3.3, -34.5, 'thermal');
 }
 
 function buildShed() {
-  ground(0x262e33, 300);
+  ground(0x30393e, 300);
   const R = rng(21), wall = 0x1c2428;
-  box(.5, 10, 90, wall, -15.25, 0, -35); box(.5, 10, 90, wall, 15.25, 0, -35);
+  const wm = { map: tiled(grainTex, 12, 3) };
+  box(.5, 10, 90, wall, -15.25, 0, -35, wm); box(.5, 10, 90, wall, 15.25, 0, -35, wm);
   box(31, 10, .5, wall, 0, 0, -76.25); box(31, 10, .5, wall, 0, 0, 8.25); box(31, .4, 90, 0x12181b, 0, 10, -35);
   for (let z = -5; z > -76; z -= 10) box(30, .3, .3, 0x2a3439, 0, 8.6, z, { solid: false });
   for (let z = 2; z > -58; z -= 6) { box(.12, .02, 3, 0x8a6a2a, -3.9, .005, z, { solid: false }); box(.12, .02, 3, 0x8a6a2a, 3.9, .005, z, { solid: false }); }
@@ -79,14 +80,14 @@ function buildShed() {
   box(11, .7, .2, 0x2f3b42, 6, 3.4, -60.3); box(11, 1.6, .2, 0x2f3b42, 6, 5.9, -60.3);
   for (const x of [.6, 4.25, 7.75, 11.4]) box(.3, 1.8, .2, 0x2f3b42, x, 4.1, -60.3);
   box(.2, 4.1, 8, 0x2f3b42, .5, 3.4, -64.4); box(11.2, .2, 8.4, 0x2f3b42, 6, 7.5, -64.4);
-  box(11, 4.1, .2, 0x6b5326, 6, 3.4, -66.5, { em: .7 });
+  box(11, 4.1, .2, 0x6b5326, 6, 3.4, -66.5, { em: .7, heat: .35 });
   glassPane(2.42, 4.1, -60.3, 3.3, 1.8); glassPane(6, 4.1, -60.3, 3.2, 1.8); glassPane(9.58, 4.1, -60.3, 3.3, 1.8);
   sign('BONDED GOODS', 6, 1, 6, 6.7, -60.18, 0, '#ffb238', '#2f3b42');
   // roller door to the pier
   box(7, 5, .3, 0, 0, 0, -75.9, { mat: mat(0x55666f, { map: ribTex }) }); sign('PIER →', 4, 1.3, 0, 5.9, -75.95, 0);
   box(2.4, 1.2, 1.6, 0, -9, 0, -70, { mat: mat(0xb08a55, { map: crateTex }) }); box(2.4, 1.2, 1.6, 0, 9.5, 0, -71, { mat: mat(0xb08a55, { map: crateTex }) });
   drum(2.8, -44.2); drum(3.5, -45);
-  supply(3.3, -22.5, 'auto'); supply(-3.2, -52, 'med');
+  supply(3.3, -22.5, 'auto'); supply(-3.2, -52, 'med'); supply(3.3, -39.5, 'thermal');
 }
 
 function buildPier() {
@@ -94,7 +95,7 @@ function buildPier() {
   const sea = new T.Mesh(PLANE, mat(0x0b2a35, { em: .45 })); sea.scale.set(700, 700, 1); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.2, -40);
   sea.userData.water = true; world.G.add(sea); world.solids.push(sea);
   // the pier deck: x from -7 (sea side) to 9 (ship side)
-  box(16, 3, 96, 0x2a3338, 1, -3, -38);
+  box(16, 3, 96, 0x343e43, 1, -3, -38, { map: tiled(groundTex, 4, 24) });
   box(.25, .02, 96, 0x8a6a2a, -6.6, .005, -38, { solid: false });
   for (let z = 6; z > -86; z -= 8) box(.5, .5, .5, 0x14191c, -6.3, 0, z);
   for (let i = 0; i < 40; i++) box(2 + R() * 4, .16, 2 + R() * 4, 0x9db4bd, -10 - R() * 70, -1.24, 10 - R() * 130, { solid: false, ry: R() * 3 });
@@ -104,7 +105,7 @@ function buildPier() {
   box(.3, .45, 78, 0x1c2a36, 10.15, 6.5, -40);
   for (let z = -6; z > -58; z -= 6.2) { stack(R, 15, z, false, 1 + Math.floor(R() * 2), 6.5); stack(R, 18, z, false, 1 + Math.floor(R() * 3), 6.5); }
   box(14, 11, 16, 0xcdd6da, 18, 6.5, -70);
-  for (const y of [9, 12, 15]) box(.1, .8, 12, 0xffe2a8, 10.95, y, -70, { solid: false, basic: 1 });
+  for (const y of [9, 12, 15]) box(.1, .8, 12, 0xffe2a8, 10.95, y, -70, { solid: false, basic: 1, heat: .5 });
   box(2.2, .25, 10, 0xcdd6da, 10.4, 10, -67); box(.06, .06, 10, 0xcdd6da, 9.4, 11.1, -67, { solid: false });
   for (let z = -62; z >= -72; z -= 2) box(.06, .85, .06, 0xcdd6da, 9.4, 10.25, z, { solid: false });
   sign('TORSVIK', 14, 2.2, 9.98, 3.4, -30, -Math.PI / 2, '#d8e2e6', '#1c2a36');
@@ -123,12 +124,12 @@ function buildPier() {
   farCrane(-70, -190, .4); farCrane(50, -180, -.3);
   glow(-70, 2.5, -120, 0x35ff9a, 3); glow(-45, 2.5, -150, 0xff4a3a, 3);
   drum(3.9, -28.2); drum(4.6, -28.9);
-  supply(-3.2, -21.5, 'scatter'); supply(-3.2, -33, 'med'); supply(1.5, -47, 'auto');
+  supply(-3.2, -21.5, 'scatter'); supply(-3.2, -33, 'med'); supply(1.5, -47, 'auto'); supply(-4.8, -60.5, 'thermal');
 }
 
 /* env: [sky and fog colour, fog density, sky light, moon light, snow] */
 export const STAGES = [
-  { name: 'Quay 7', card: 'Container yard · 02:40', env: [0x0d2029, .012, .95, .55, true], build: buildYard, rail: [
+  { name: 'Quay 7', card: 'Container yard · 02:40', env: [0x0d2029, .022, 1.3, .7, true], build: buildYard, rail: [
     { p: [0, 0], l: [0, 1.6, -30], wait: 2 },
     { p: [0, -6], l: [0, 1.6, -30], w: [{ p: [-1.9, 0, -19.5], c: 'crate' }, { p: [2.4, 0, -24.8], from: [6, 0, -24.8], d: 1.2 }] },
     { p: [0, -16], l: [0, 1.8, -42], w: [{ p: [-4.7, 5.2, -43.4], roof: 1 }, { k: 'worker', from: [-6.2, 0, -31], to: [6.2, 0, -31], d: .8 }, { p: [1.9, 0, -36], c: 'bar', d: 1.6 }] },
@@ -140,7 +141,7 @@ export const STAGES = [
     { p: [34, -70.4], l: [56, 2.2, -70.4], w: [{ k: 'heavy', p: [45.5, 0, -72.2], from: [46.3, 0, -76.3] }, { p: [53.3, 5.2, -65.7], roof: 1, d: 1 }, { p: [49, 0, -69.2], c: 'bar', d: .6 }, { p: [51.5, 0, -72], c: 'bar', d: 1.8 }, { k: 'worker', p: [43, 0, -67.6], c: 'bar', d: .3 }] },
     { p: [46, -70.4], l: [64, 3, -70.4] }
   ] },
-  { name: 'Shed C', card: 'Bonded warehouse · 02:52', env: [0x0e171b, .013, .8, .25, false], build: buildShed, rail: [
+  { name: 'Shed C', card: 'Bonded warehouse · 02:52', env: [0x0e171b, .02, 1.1, .35, false], build: buildShed, rail: [
     { p: [0, 2], l: [0, 1.6, -20], wait: 2 },
     { p: [0, -4], l: [0, 1.6, -24], w: [{ p: [-1.8, 0, -14.5], c: 'crate' }, { p: [2.6, 0, -18.3], from: [5.6, 0, -18.3], d: 1 }, { p: [-4.6, 1.25, -23.8], roof: 1, d: 2 }] },
     { p: [0, -14], l: [.5, 1.7, -34], w: [{ k: 'heavy', p: [-2.4, 0, -31.5], from: [-5.6, 0, -31.5] }, { p: [2.4, 0, -30], c: 'crate', d: 1 }, { p: [4.7, 3.75, -26], roof: 1, d: 2 }, { k: 'worker', p: [-2.6, 0, -37], c: 'crate', d: 1.5 }] },
@@ -149,7 +150,7 @@ export const STAGES = [
     { p: [0, -50], l: [0, 3.2, -62], w: [{ k: 'thrower', p: [-8.2, 3.4, -61.2], from: [-13, 3.4, -61.2] }, { p: [6, 3.4, -60.95], drop: 1.1, d: 1 }, { k: 'heavy', p: [3, 0, -57.5], from: [4, 0, -66], d: 1.5 }, { p: [-4, 0, -57.5], from: [-5, 0, -66], d: 2.5 }] },
     { p: [0, -55], l: [0, 1.8, -74] }
   ] },
-  { name: 'Pier end', card: 'Berth 3 · 03:05', env: [0x0c1d27, .01, .95, .6, true], build: buildPier, rail: [
+  { name: 'Pier end', card: 'Berth 3 · 03:05', env: [0x0c1d27, .018, 1.3, .75, true], build: buildPier, rail: [
     { p: [0, 3], l: [0, 2, -20], wait: 2 },
     { p: [0, -4], l: [1, 2.4, -24], w: [{ p: [-2.2, 0, -15], c: 'crate' }, { p: [2.8, 0, -19], c: 'crate', d: .8 }, { p: [10.75, 6.5, -22], drop: 1.25, d: 1.6 }] },
     { p: [0, -14], l: [1.5, 2.6, -34], w: [{ k: 'thrower', p: [-3.4, 0, -30.5], from: [-6.45, 0, -31.3] }, { p: [10.75, 6.5, -30], drop: 1.25, d: .5 }, { p: [10.75, 6.5, -38], drop: 1.25, d: 2 }, { k: 'worker', p: [-1.6, 0, -27], c: 'bar', d: 1 }, { p: [2.6, 0, -30], c: 'bar', d: 1 }] },
@@ -161,6 +162,7 @@ export const STAGES = [
 
 /* Throw away the current stage and build stage i, with the cover its waves ask for. */
 export function loadStage(i) {
+  heatView(false); game.heat = 0;
   if (world.G) scene.remove(world.G);
   world.G = new T.Group(); scene.add(world.G);
   world.solids = []; world.ents = []; world.hitDirty = true;

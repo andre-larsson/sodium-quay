@@ -14,7 +14,7 @@ Play it at https://a403.space/sodium-quay/
 | Pause | P or Esc |
 | Sound on/off | M |
 
-Raiders in red coats fire when the brackets close on them. Workers in lime vests cost 1000 points and one health if you hit them. Teal cases give a med kit or a weapon. Yellow drums explode.
+Raiders in red coats fire when the brackets close on them. Workers in lime vests cost 1000 points and one health if you hit them. Teal cases give a med kit, a weapon or a heat sight. The heat sight shows the port as a heat camera for 12 seconds: people glow, so raiders are easy to find in the fog. Dock workers glow too; their vest and hard hat stay dark. Yellow drums explode.
 
 ## Commands
 
@@ -29,6 +29,8 @@ npm run preview   # serves the build at http://localhost:4173/sodium-quay/
 ## How the code is organized
 
 The game is plain JavaScript modules with three.js. It has no framework and no asset files: textures are drawn on canvases and all sound is synthesized.
+
+The look is a mid-1990s 32-bit console. The 3D view is drawn about 240 pixels high and enlarged with sharp pixels, the colours are dithered down to 15 bits, the textures are small, grainy and unsmoothed, and fog closes the distance. `LINES` in `src/gfx.js` sets the height.
 
 | File | Contents |
 |---|---|
@@ -47,8 +49,8 @@ The game is plain JavaScript modules with three.js. It has no framework and no a
 | `src/flow.js` | Title, stage start, tally, game over, pause |
 | `src/input.js` | Pointer, keyboard and button handlers |
 | `src/audio.js` | Sound effects and music |
-| `src/assets.js` | Generated textures, shared materials and geometry |
-| `src/gfx.js` | Renderer, scene, camera, lights |
+| `src/assets.js` | Generated textures, shared materials and geometry; what each material looks like in the heat sight |
+| `src/gfx.js` | Renderer, scene, camera, lights; the low-resolution screen with its dither and heat-sight shader |
 | `src/debug.js` | Test hooks, loaded only with `?debug=1` |
 
 ## Changing a stage

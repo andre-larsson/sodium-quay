@@ -1,7 +1,7 @@
 import { V3 } from './three.js';
 import { $, tmpA } from './util.js';
 import { camera, fx, view, wrap } from './gfx.js';
-import { game, pl, world, overlay, WEAP, mult } from './state.js';
+import { game, pl, world, overlay, WEAP, HEAT_TIME, mult } from './state.js';
 
 /* The DOM HUD (score, health, ammo), the menu screens, and the 2D canvas over the 3D view. */
 
@@ -35,6 +35,14 @@ export function hudDraw() {
   for (let i = 0; i < w.mag; i++) s += i < pl.mag ? '<i></i>' : '<i class="off"></i>';
   $('ammo').innerHTML = s;
   $('wname').textContent = w.name + (w.reserve === Infinity ? '' : ' · ' + pl.reserve + ' spare');
+}
+
+/* The heat sight's countdown bar; s = seconds left. */
+let heatShown = -1;
+export function heatDraw(s) {
+  const k = Math.ceil(s / HEAT_TIME * 100);
+  if (k === heatShown) return;
+  heatShown = k; $('heat').hidden = k <= 0; $('heatFill').style.width = k + '%';
 }
 
 /* ---- overlay canvas */
