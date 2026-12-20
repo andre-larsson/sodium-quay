@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sodium Quay</title>
+<meta name="description" content="An on-rails light-gun shooter: walk a frozen container port at night and stop the crew stripping a freighter.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="game">
+  <canvas id="gl"></canvas>
+  <canvas id="fx"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hud-tl">
+      <span class="lbl">Score</span>
+      <div class="row"><output id="score">000000</output><span id="combo" class="x1">×1</span></div>
+    </div>
+    <div class="hud-tr">
+      <span class="lbl" id="stageLbl">1/3 · Quay 7</span>
+      <div id="health" role="img" aria-label="Health"></div>
+    </div>
+    <div class="hud-bl">
+      <span class="lbl" id="wname">P9 sidearm</span>
+      <div id="ammo" role="img" aria-label="Ammunition"></div>
+    </div>
+    <div class="hud-br">
+      <button id="bReload" type="button">Reload <kbd>R</kbd></button>
+      <button id="bPause" type="button">Pause <kbd>P</kbd></button>
+      <button id="bMute" type="button">Sound on <kbd>M</kbd></button>
+    </div>
+    <div id="boss" hidden><span class="lbl">Gunboat Skarv</span><div class="bar"><i id="bossFill"></i></div></div>
+    <div id="banner" aria-live="polite"></div>
+  </div>
+
+  <section id="title" class="screen">
+    <p class="eyebrow">Quay 7 · 02:40 · −14 °C</p>
+    <h1>Sodium <b>Quay</b></h1>
+    <p>A salvage crew called the Breakwater has taken the port to strip a freighter before dawn. You are the night inspector, and the only one inside the fence.</p>
+    <dl class="rules">
+      <dt>Aim</dt><dd>Move the mouse. The walk is automatic.</dd>
+      <dt>Shoot</dt><dd>Click, or tap on a touch screen.</dd>
+      <dt>Reload</dt><dd>R, Space or right-click.</dd>
+      <dt>Targets</dt><dd><span class="red">Red coats</span> shoot when the brackets close on them. <span class="lime">Lime vests</span> are dock workers: hold your fire.</dd>
+      <dt>Extras</dt><dd>Shoot teal cases for gear, yellow drums for a blast.</dd>
+    </dl>
+    <div class="btns" role="group" aria-label="Difficulty">
+      <button type="button" class="diff" data-d="0" aria-pressed="false">Deckhand</button>
+      <button type="button" class="diff" data-d="1" aria-pressed="true">Inspector</button>
+      <button type="button" class="diff" data-d="2" aria-pressed="false">Harbor master</button>
+    </div>
+    <div class="btns">
+      <button id="start" type="button" class="primary">Start the shift</button>
+      <span class="lbl" id="best"></span>
+    </div>
+    <p class="portrait-hint">Best in landscape: turn your phone sideways.</p>
+    <p id="fail" hidden></p>
+  </section>
+
+  <section id="tally" class="screen" hidden>
+    <p class="eyebrow" id="tallyEyebrow">Stage 1 of 3</p>
+    <h2 id="tallyTitle">Quay 7 cleared</h2>
+    <dl class="stats" id="tallyStats"></dl>
+    <div class="btns"><button id="next" type="button" class="primary">Continue</button></div>
+  </section>
+
+  <section id="over" class="screen" hidden>
+    <p class="eyebrow">You are down</p>
+    <h2>Shift over</h2>
+    <dl class="stats" id="overStats"></dl>
+    <div class="btns">
+      <button id="retry" type="button" class="primary">Retry the stage</button>
+      <button id="quit" type="button">Back to title</button>
+    </div>
+  </section>
+
+  <section id="pause" class="screen" hidden>
+    <p class="eyebrow">Hold</p>
+    <h2>Paused</h2>
+    <div class="btns">
+      <button id="resume" type="button" class="primary">Resume</button>
+      <button id="quit2" type="button">Back to title</button>
+    </div>
+  </section>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

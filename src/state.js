@@ -1,0 +1,40 @@
+import { V3 } from './three.js';
+
+export const DIFF = [
+  { n: 'Deckhand', aim: 1.4, hp: 8, boss: 32 },
+  { n: 'Inspector', aim: 1, hp: 6, boss: 40 },
+  { n: 'Harbor master', aim: .72, hp: 5, boss: 50 }
+];
+
+export const WEAP = {
+  pistol: { name: 'P9 sidearm', mag: 12, reserve: Infinity, cool: .13, reload: .85, pellets: 1, spread: 0, auto: false },
+  auto: { name: 'KR-7 carbine', mag: 30, reserve: 60, cool: .095, reload: 1.15, pellets: 1, spread: 9, auto: true },
+  scatter: { name: 'Deck sweeper', mag: 6, reserve: 18, cool: .5, reload: 1.3, pellets: 7, spread: 36, auto: false }
+};
+
+export const newStats = () => ({ shots: 0, hits: 0, kills: 0, heads: 0, safe: 0, workersHit: 0, dmg: 0 });
+
+/* mode: 'title' | 'play' | 'tally' | 'over' */
+export const game = {
+  mode: 'title', stage: 0, score: 0, score0: 0, combo: 0, health: 6, maxHealth: 6, diff: 1, aimK: 1,
+  shake: 0, vig: 0, invuln: 0, paused: false, bossDead: false, best: 0, time: 0, hudDirty: true, stats: newStats()
+};
+
+export const pl = { weapon: 'pistol', mag: 12, reserve: 0, cool: 0, reload: 0, reloadDur: 1, held: false, kick: 0, mx: 0, my: 0, seen: false, touch: false };
+
+/* the loaded stage: G is its scene group, solids block bullets, ents are everything that updates or can be hit */
+export const world = { G: null, solids: [], ents: [], hitList: [], hitDirty: true };
+
+/* things drawn on the 2D overlay */
+export const overlay = { tracers: [], popups: [], marks: [] };
+
+/* the camera walk; see rail.js */
+export const rail = {
+  nodes: [], i: 0, phase: 'idle', t: 0, dur: 1, hold: 0, walk: 0, wave: null,
+  fp: new V3(), fl: new V3(), tp: new V3(), tl: new V3(), pos: new V3(), look: new V3()
+};
+
+/* set by flow.js, so combat and rail code can end a stage without importing it */
+export const hooks = { gameOver() {}, stageClear() {} };
+
+export const mult = () => 1 + Math.min(4, Math.floor(game.combo / 4));
