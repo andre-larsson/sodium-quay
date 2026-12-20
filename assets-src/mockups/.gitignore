@@ -1,0 +1,7 @@
+# Generated mockup images are large. Git keeps the comparison sheets, the two chosen
+# images and the screenshot of the old look; the rest stay on the machine that made them.
+*.png
+!sheet-round*.png
+!console-1.png
+!thermal-1.png
+!current-play.png
