@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check:sound": "node tools/sound-check.mjs",
+    "check:music": "node tools/music-check.mjs",
+    "check:voices": "node tools/voice-check.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

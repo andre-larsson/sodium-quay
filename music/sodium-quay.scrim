@@ -1,0 +1,197 @@
+title    Sodium Quay
+composer Claude, for Sodium Quay
+about    A frozen container port at night, and a firefight in it. Intensity 1 adds an arpeggio, claps, open hats and metal clanks; intensity 2 adds war drums, a wood block and an alarm.
+tempo    144
+beats    4
+steps    4        # 16 steps per bar
+reverb   0.25
+key      D minor
+
+bed   wind   wind    vol=0.45
+bed   hum    drone   vol=0.3  note=D2
+
+# layer 0 always plays; the game raises the intensity with the combo and when health is low
+voice kick   kick    vol=0.95
+voice snare  snare   vol=0.75 pan=0.05
+voice hat    hat     vol=0.38 pan=0.3
+voice rim    rim     vol=0.45 pan=-0.15
+voice tom    tomlo   vol=0.7  pan=-0.25
+voice tomh   tommid  vol=0.6  pan=0.25
+voice crash  crash   vol=0.4
+voice bass   synbass vol=1.0
+voice stab   brass   vol=0.6  center=F4 gate=0.6
+voice lead   saw     vol=0.5  pan=0.1   rev=0.2
+voice pad    pad     vol=0.4  center=F4 att=0.4 rel=1.2
+voice bell   bell    vol=0.4  pan=0.3   rev=0.5
+voice timp   timpani vol=0.8
+voice arp    chip    vol=0.3  pan=-0.3  center=D5 arp=up span=2 gate=0.6 layer=1
+voice clap   clap    vol=0.5  pan=-0.1  layer=1
+voice ohat   ohat    vol=0.3  pan=0.3   layer=1
+voice clank  cowbell vol=0.28 pan=-0.45 layer=1
+voice war    tomlo   vol=0.6  pan=0.1   layer=2
+voice block  block   vol=0.32 pan=0.45  layer=2
+voice alarm  square  vol=0.16 pan=-0.1  rev=0.3 layer=2
+
+# ------------------------------------------------------------- title: the theme, slow, over the wind
+pattern T tempo=96
+harmony | Dm | Bbmaj7 | Gm7 | A7 | Dm | F | Gm7 | A7sus4 A7 |
+bell    | D5:6 C5:2 A4:4 F4:4 | D5:8 .:4 F4:2 A4:2 | Bb4:6 A4:2 G4:4 D4:4 | E4:8 C#4:4 .:4 |
+bell    | D5:6 C5:2 A4:4 D5:4 | F5:8 .:4 C5:2 F5:2 | G5:6 F5:2 D5:4 Bb4:4 | A4:8 C#5:8 |
+pad     | [*]?:16 | % | % | % | % | % | % | [*]?:8 [*]?:8 |
+bass    | D2:2 .:2 D2:2 .:2 D2:2 .:2 D2:2 .:2 | Bb1:2 .:2 Bb1:2 .:2 Bb1:2 .:2 Bb1:2 .:2 | G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 | A1:2 .:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 |
+bass    | D2:2 .:2 D2:2 .:2 D2:2 .:2 D2:2 .:2 | F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 | G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 | A1:2 .:2 A1:2 .:2 A1:2 .:2 A1:2 C#2:2 |
+kick    | x... .... ..x. .... | % | % | % | % | % | % | x... .... ..x. ..x. |
+hat     | ..x. ..x. ..x. ..xo | % | % | % | % | % | % | % |
+rim     | .... .... x... .... | % | % | % | % | % | % | .... .... x... x.x. |
+arp     | [*]?:16 | % | % | % | % | % | % | [*]?:8 [*]?:8 |
+
+# ------------------------------------------------------------- patrol: walking between fights, half time
+pattern P
+harmony | Dm | Dm | Bb | Bb | Gm | Gm | A7sus4 | A7 |
+bell    | D5:6 C5:2 A4:8 | _ | F5:6 D5:2 Bb4:8 | _ | G4:6 Bb4:2 D5:8 | _ | E5:6 D5:2 A4:8 | C#5:12 .:4 |
+pad     | [*]?:16 | % | % | % | % | % | % | % |
+bass    | D2:2 .:2 D2:2 .:4 D2:2 .:2 C2:2 | D2:2 .:2 D2:2 .:4 D2:2 A1:2 C2:2 | Bb1:2 .:2 Bb1:2 .:4 Bb1:2 .:2 A1:2 | Bb1:2 .:2 Bb1:2 .:4 Bb1:2 F1:2 A1:2 |
+bass    | G1:2 .:2 G1:2 .:4 G1:2 .:2 F1:2 | G1:2 .:2 G1:2 .:4 G1:2 D2:2 F1:2 | A1:2 .:2 A1:2 .:4 A1:2 .:2 G1:2 | A1:2 .:2 A1:2 .:4 A1:2 E2:2 C#2:2 |
+kick    | x... .... ..x. .... | % | % | % | % | % | % | x... ..x. ..x. x.x. |
+hat     | ..x. ..x. ..x. ..xo | % | % | % | % | % | % | % |
+rim     | .... .... x... .... | % | % | % | % | % | % | .... .... x... ..xx |
+arp     | [*]?:16 | % | % | % | % | % | % | % |
+clank   | .... ..x. .... .... | _ | .... ..x. .... ..x. | _ | .... ..x. .... .... | _ | .... ..x. .... ..x. | _ |
+war     | x... .... x... .... | % | % | % | % | % | % | x... x... x.x. xxxx |
+
+# ------------------------------------------------------------- combat
+# A: the theme. The bass drives in threes over a four-on-the-floor kick.
+pattern A
+harmony | Dm | Dm | Bb | C | Dm | Dm | Bb | A7 |
+lead    | D5:6 C5:2 A4:4 F4:4 | A4:2 G4:2 A4:4 .:2 A4:2 C5:2 D5:2 | F5:6 D5:2 Bb4:4 D5:4 | E5:6 C5:2 G4:4 C5:2 D5:2 |
+lead    | F5:6 E5:2 D5:4 A4:4 | A4:2 D5:2 F5:4 .:2 F5:2 G5:2 A5:2 | Bb5:6 A5:2 F5:4 D5:4 | E5:4 C#5:4 E5:2 G5:2 A5:4 |
+bass    | D2 D2 D3 D2 D2 D3 D2 D2 D3 D2 D2 D3 D2 C3 D3 D2 | % | Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 A2 Bb2 Bb1 | C2 C2 C3 C2 C2 C3 C2 C2 C3 C2 C2 C3 C2 Bb2 C3 C2 |
+bass    | D2 D2 D3 D2 D2 D3 D2 D2 D3 D2 D2 D3 D2 C3 D3 D2 | % | Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 A2 Bb2 Bb1 | A1 A1 A2 A1 A1 A2 A1 A1 A2 A1 A1 A2 A1 E2 A2 C#3 |
+stab    | [*]!:2 .:4 [*]:2 .:2 [*]:2 .:4 | % | % | % | % | % | % | [*]!:2 .:2 [*]:2 .:2 [*]!:8 |
+kick    | X... x... X..x x... | % | % | X... x... X..x x.x. | X... x... X..x x... | % | % | X... x... X.x. x... |
+snare   | .... X... .... X..o | % | % | .... X... .... X.oo | .... X... .... X..o | % | % | .... X... ..x. XXXX |
+hat     | xoxo xoxo xoxo xoxo | % | % | % | % | % | % | xoxo xoxo xoxo .... |
+tom     | _ | _ | _ | _ | _ | _ | _ | .... .... x.x. .... |
+tomh    | _ | _ | _ | _ | _ | _ | _ | .... ..x. .x.. .... |
+crash   | X... .... .... .... | _ | _ | _ | X... .... .... .... | _ | _ | _ |
+arp     | [*]:16 | % | % | % | % | % | % | % |
+clap    | .... x... .... x... | % | % | % | % | % | % | % |
+ohat    | ..x. ..x. ..x. ..x. | % | % | % | % | % | % | % |
+clank   | ..x. .x.. ..x. x... | % | % | % | % | % | % | % |
+war     | x.x. x.x. x.x. x.x. | % | % | % | % | % | % | x.x. x.x. xxxx xxxx |
+block   | x.xx .x.x x.xx .xxx | % | % | % | % | % | % | % |
+alarm   | D6:8 A5:8 | % | D6:8 F5:8 | E6:8 G5:8 | D6:8 A5:8 | % | D6:8 F5:8 | E6:8 A5:8 |
+
+# B: the bridge, a step up to G minor and a climb back over the dominant
+pattern B
+harmony | Gm | Gm | Dm | Dm | Bb | C | A7sus4 | A7 |
+lead    | G5:4 .:2 G5:2 Bb5:4 A5:2 G5:2 | D5:6 G5:2 F5:4 D5:4 | F5:4 .:2 F5:2 A5:4 G5:2 F5:2 | D5:8 .:4 A4:2 D5:2 |
+lead    | F5:2 D5:2 Bb4:2 D5:2 F5:2 D5:2 Bb4:2 D5:2 | G5:2 E5:2 C5:2 E5:2 G5:2 E5:2 C5:2 E5:2 | A5:8 G5:4 E5:4 | C#5:2 E5:2 G5:2 A5:2 C#6:8 |
+bass    | G1 G1 G2 G1 G1 G2 G1 G1 G2 G1 G1 G2 G1 F2 G2 G1 | % | D2 D2 D3 D2 D2 D3 D2 D2 D3 D2 D2 D3 D2 C3 D3 D2 | % |
+bass    | Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 Bb1 Bb2 Bb1 A2 Bb2 Bb1 | C2 C2 C3 C2 C2 C3 C2 C2 C3 C2 C2 C3 C2 Bb2 C3 C2 | A1 A1 A2 A1 A1 A2 A1 A1 A2 A1 A1 A2 A1 G2 A2 A1 | A1 A1 A2 A1 A1 A2 A1 A1 A2 A1 A1 A2 A1 E2 A2 C#3 |
+stab    | [*]!:2 .:4 [*]:2 .:2 [*]:2 .:4 | % | % | % | [*]!:4 .:4 [*]:4 .:4 | % | [*]!:8 [*]:8 | [*]!:2 .:2 [*]:2 .:2 [*]!:8 |
+kick    | X... x... X..x x... | % | % | X... x... X..x x.x. | X..x ..x. X..x ..x. | % | X... x... X... x... | X.x. X.x. X.x. X.x. |
+snare   | .... X... .... X..o | % | % | .... X... .... X.oo | .... X... .... X... | % | .... X... .... X... | ..x. X.x. xxXx XXXX |
+hat     | xoxo xoxo xoxo xoxo | % | % | % | % | % | % | xoxo xoxo .... .... |
+tom     | _ | _ | _ | _ | _ | _ | _ | .... .... x.x. x.xx |
+tomh    | _ | _ | _ | _ | _ | _ | _ | .... x.x. .x.x .... |
+crash   | X... .... .... .... | _ | _ | _ | X... .... .... .... | _ | _ | _ |
+arp     | [*]:16 | % | % | % | % | % | % | % |
+clap    | .... x... .... x... | % | % | % | % | % | % | % |
+ohat    | ..x. ..x. ..x. ..x. | % | % | % | % | % | % | % |
+clank   | ..x. .x.. ..x. x... | % | % | % | % | % | % | % |
+war     | x.x. x.x. x.x. x.x. | % | % | % | % | % | % | x.x. x.x. xxxx xxxx |
+block   | x.xx .x.x x.xx .xxx | % | % | % | % | % | % | % |
+alarm   | D6:8 Bb5:8 | % | D6:8 A5:8 | % | D6:8 F5:8 | E6:8 G5:8 | E6:8 A5:8 | % |
+
+# A3: the theme's chords with the tune left out and the kick broken up, so the loop breathes before B comes back
+pattern A3 from A
+mute lead
+kick    | X..x ..x. X..x ..x. | % | % | X..x ..x. X..x x.x. | X..x ..x. X..x ..x. | % | % | X... x... X.x. x... |
+stab    | [*]!:2 .:2 [*]:2 .:2 [*]:2 .:2 [*]:2 .:2 | % | % | % | % | % | % | [*]!:2 .:2 [*]:2 .:2 [*]!:8 |
+
+# ------------------------------------------------------------- boss: faster, with the flat second
+pattern K tempo=152
+harmony | Dm | Dm | Eb | Eb | Dm | Dm | Eb | A7 |
+lead    | D5:2 D5:2 F5:2 D5:2 A5:4 G5:2 F5:2 | D5:2 D5:2 F5:2 D5:2 A5:2 G5:2 F5:2 E5:2 | Eb5:2 Eb5:2 G5:2 Eb5:2 Bb5:4 G5:2 Eb5:2 | Bb5:6 G5:2 Eb5:8 |
+lead    | D5:2 D5:2 F5:2 D5:2 A5:4 G5:2 F5:2 | D5:2 D5:2 F5:2 D5:2 A5:2 G5:2 A5:2 D6:2 | G5:4 Bb5:4 Eb6:8 | A5:2 G5:2 E5:2 C#5:2 A4:8 |
+bass    | D2 D2 D2 D3 D2 D2 D3 D2 D2 D2 D2 D3 D2 D2 D3 D2 | % | Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 | % |
+bass    | D2 D2 D2 D3 D2 D2 D3 D2 D2 D2 D2 D3 D2 D2 D3 D2 | % | Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 | A1 A1 A1 A2 A1 A1 A2 A1 A1 A1 A2 A1 C#2 E2 A2 C#3 |
+stab    | [*]!:4 .:2 [*]:2 .:2 [*]!:6 | % | % | % | % | % | % | [*]!:2 .:2 [*]:2 .:2 [*]!:8 |
+timp    | D2!:4 .:8 A2:2 A2:2 | % | Eb2!:4 .:8 Bb2:2 Bb2:2 | % | D2!:4 .:8 A2:2 A2:2 | % | Eb2!:4 .:8 Bb2:2 Bb2:2 | A2!:4 .:4 A2:2 A2:2 A2!:2 A2!:2 |
+kick    | X..x ..x. X..x ..xx | % | % | % | % | % | % | X.x. X.x. X.x. X.x. |
+snare   | .... X... .... X.oo | % | % | % | % | % | % | ..x. X.x. xxXx XXXX |
+hat     | xxxx xxxx xxxx xxxx | % | % | % | % | % | % | xxxx xxxx .... .... |
+crash   | X... .... .... .... | _ | X... .... .... .... | _ | X... .... .... .... | _ | X... .... .... .... | _ |
+arp     | [*]:16 | % | % | % | % | % | % | % |
+clap    | .... x... .... x... | % | % | % | % | % | % | % |
+clank   | ..x. .x.. ..x. x... | % | % | % | % | % | % | % |
+war     | x.x. x.x. x.x. x.x. | % | % | % | % | % | % | x.x. x.x. xxxx xxxx |
+block   | x.xx .x.x x.xx .xxx | % | % | % | % | % | % | % |
+alarm   | D6:8 A5:8 | % | Eb6:8 Bb5:8 | % | D6:8 A5:8 | % | Eb6:8 Bb5:8 | E6:8 A5:8 |
+
+pattern K2 from K
+harmony | Dm | Eb | F | Eb | Dm | Eb | Gm | A7 |
+lead    | A5:4 F5:2 D5:2 A5:4 F5:2 D5:2 | Bb5:4 G5:2 Eb5:2 Bb5:4 G5:2 Eb5:2 | C6:4 A5:2 F5:2 C6:4 A5:2 F5:2 | Bb5:6 G5:2 Eb5:4 G5:4 |
+lead    | A5:4 F5:2 D5:2 A5:4 F5:2 D5:2 | Bb5:4 G5:2 Eb5:2 Bb5:4 G5:2 Eb5:2 | D6:6 Bb5:2 G5:4 Bb5:4 | A5:4 C#6:4 E6:4 .:4 |
+bass    | D2 D2 D2 D3 D2 D2 D3 D2 D2 D2 D2 D3 D2 D2 D3 D2 | Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 | F2 F2 F2 F3 F2 F2 F3 F2 F2 F2 F2 F3 F2 F2 F3 F2 | Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 |
+bass    | D2 D2 D2 D3 D2 D2 D3 D2 D2 D2 D2 D3 D2 D2 D3 D2 | Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 Eb2 Eb2 Eb2 Eb3 Eb2 Eb2 Eb3 Eb2 | G1 G1 G1 G2 G1 G1 G2 G1 G1 G1 G1 G2 G1 G1 G2 G1 | A1 A1 A1 A2 A1 A1 A2 A1 A1 A1 A2 A1 C#2 E2 A2 C#3 |
+timp    | D2!:4 .:8 A2:2 A2:2 | Eb2!:4 .:8 Bb2:2 Bb2:2 | F2!:4 .:8 C3:2 C3:2 | Eb2!:4 .:8 Bb2:2 Bb2:2 | D2!:4 .:8 A2:2 A2:2 | Eb2!:4 .:8 Bb2:2 Bb2:2 | G2!:4 .:8 D3:2 D3:2 | A2!:4 .:4 A2:2 A2:2 A2!:2 A2!:2 |
+alarm   | D6:8 A5:8 | Eb6:8 Bb5:8 | F6:8 C6:8 | Eb6:8 Bb5:8 | D6:8 A5:8 | Eb6:8 Bb5:8 | D6:8 Bb5:8 | E6:8 A5:8 |
+
+# one bar that announces the gunboat
+pattern bosshit tempo=152
+harmony | A7 |
+timp    | A2? A2? A2 A2 A2 A2 A2! A2! A2! A2! A2!! A2!! A2!!:4 |
+stab    | .:12 [*]!!:4 |
+snare   | oooo oooo xxxx XXXX |
+tom     | .... x.x. x.x. xxxx |
+
+# ------------------------------------------------------------- stage clear, and game over
+pattern fanfare
+harmony | Bb C | D | D |
+lead    | D5:2 F5:2 Bb5:4 C5:2 E5:2 G5:4 | D5:4 F#5:4 A5:8 | D6:12 .:4 |
+stab    | [*]!:8 [*]!:8 | [*]!:16 | = |
+bass    | Bb1:8 C2:8 | D2:16 | D2:12 .:4 |
+timp    | _ | D2!:4 .:12 | D2:4 .:12 |
+snare   | x.x. x.xx x.x. xxxx | X... .... .... .... | _ |
+crash   | _ | X... .... .... .... | _ |
+
+pattern fall tempo=96
+harmony | Dm | Dm |
+lead    | D5:4 C5:4 A4:4 F4:4 | D4:12 .:4 |
+pad     | [*]:16 | = |
+bass    | D2:16 | = |
+timp    | D2!:4 .:12 | D2?:4 .:12 |
+
+# ------------------------------------------------------------- arrangement
+cue title
+loop T
+
+cue patrol
+loop P
+
+cue combat
+loop A B A3 B
+
+cue boss
+loop K K2
+
+cue clear
+play fanfare
+then title
+beds wind=0.6
+
+cue over
+play fall
+beds wind
+
+switch title  -> patrol at beat fade 0.6
+switch title  -> combat at beat fade 0.6
+switch patrol -> combat at beat fade 0.25
+switch combat -> patrol at bar  fade 1.5
+switch *      -> boss   at beat via bosshit fade 0.4
+switch boss   -> patrol at bar  fade 2
+switch *      -> clear  at beat fade 0.3
+switch *      -> over   at now  fade 0.4
+switch *      -> title  at bar  fade 1

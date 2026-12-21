@@ -4,6 +4,7 @@ import { camera, view } from './gfx.js';
 import { mat } from './assets.js';
 import { game, pl, world, overlay, hooks, WEAP, HEAT_TIME, mult } from './state.js';
 import { sfx } from './audio.js';
+import { say } from './voice.js';
 import { burst, boomFx, flashLight } from './effects.js';
 import { part, glow, addEnt, entRemove, proxy, rebuildHits } from './world.js';
 import { popup, banner } from './ui.js';
@@ -24,14 +25,16 @@ export function hurt(n, force) {
   game.stats.dmg += n; game.hudDirty = true;
   sfx.hurt();
   if (game.health <= 0) hooks.gameOver();
+  else if (game.health <= 2) say('danger', { gap: 25 });
   return true;
 }
 
 /* ---- pickups */
 export function grant(item, pos) {
   sfx.pick();
+  say(item === 'thermal' ? 'heat' : item);
   if (item === 'med') { game.health = Math.min(game.maxHealth, game.health + 2); banner('Med kit', '+2 health', 1100); }
-  else if (item === 'thermal') { game.heat = HEAT_TIME; banner('Heat sight', 'Raiders glow for ' + HEAT_TIME + ' seconds', 1300); }
+  else if (item === 'thermal') { game.heat = HEAT_TIME; sfx.heatOn(); banner('Heat sight', 'Raiders glow for ' + HEAT_TIME + ' seconds', 1300); }
   else { setWeapon(item); banner(WEAP[item].name, item === 'auto' ? 'Hold to fire' : 'Wide spread', 1300); }
   addScore(100, pos, ''); game.hudDirty = true;
 }
@@ -41,7 +44,7 @@ export function launch(from, kind) {
   const g = new T.Group(); g.position.copy(from);
   part(g, .26, .26, .26, mat(kind === 'rocket' ? 0xdfe6e8 : 0x2e3a2c, { em: .5, heat: .9 }), 0, -.13, 0);
   const gl = glow(0, 0, 0, 0xff5a36, kind === 'rocket' ? 2.4 : 1.7, g);
-  world.G.add(g);
+  world.G.add(g); sfx.launch(kind, from);
   const e = {
     type: 'proj', kind, alive: true, hittable: true, proxies: [], mesh: g, a: from.clone(), t: 0,
     dur: (kind === 'rocket' ? 2.6 : 1.9) * (.6 + .4 * game.aimK), tele: 0,
@@ -52,7 +55,7 @@ export function launch(from, kind) {
       g.rotation.x += dt * 9; gl.material.opacity = .6 + Math.sin(this.t * 30) * .4;
       if (kind === 'rocket' && Math.random() < .6) burst(g.position, 1, 'hot', 1, .1);
       this.tele = k > .35 ? k : 0;
-      if (k >= 1) { entRemove(this); boomFx(g.position, 9, 0xffb238, .4); sfx.boom(); game.shake = 1; hurt(1); }
+      if (k >= 1) { entRemove(this); boomFx(g.position, 9, 0xffb238, .4); sfx.boom(g.position); game.shake = 1; hurt(1); }
     },
     telePos(v) { return v.copy(g.position); },
     onHit() { entRemove(this); addScore(150 * mult(), g.position, ''); explode(g.position.clone(), 2.4, { safe: true }); return true; }
@@ -66,7 +69,7 @@ export function explode(p, r, o) {
   o = o || {};
   boomFx(p, r * 3.2, 0xffb238, .45); boomFx(p, r * 1.8, 0xfff1c8, .22);
   burst(p, 26, 'hot', 9, .16, .6); burst(p, 14, 'dark', 7, .22, .8);
-  sfx.boom();
+  sfx.boom(p);
   const dc = p.distanceTo(camera.position);
   game.shake = Math.max(game.shake, clamp(1.4 - dc / 22, .2, 1)); flashLight(p, 3);
   for (const e of world.ents.slice()) {
@@ -131,8 +134,14 @@ export function shoot() {
     if (rayShot(pl.mx + Math.cos(a) * r, pl.my + Math.sin(a) * r)) any = true;
   }
   if (game.mode !== 'play') return;
-  if (any) { game.stats.hits++; game.combo++; overlay.marks.push({ x: pl.mx, y: pl.my, t: .18 }); } else game.combo = 0;
-  if (pl.mag <= 0 && w.reserve !== Infinity && pl.reserve <= 0) { setWeapon('pistol'); banner('Back to the sidearm', '', 900); }
+  if (any) {
+    const m0 = mult();
+    game.stats.hits++; game.combo++; overlay.marks.push({ x: pl.mx, y: pl.my, t: .18 });
+    // the multiplier went up: a rising blip, and a word from the announcer
+    if (mult() > m0) { sfx.combo(mult()); say('combo.' + mult(), { ttl: 1, gap: 10 }); }
+  } else game.combo = 0;
+  if (pl.mag <= 0 && w.reserve !== Infinity && pl.reserve <= 0) { setWeapon('pistol'); banner('Back to the sidearm', '', 900); say('pistol', { ttl: 1.5 }); }
+  else if (pl.mag <= 0) say('reload', { ttl: .8, gap: 8 });
 }
 
 /* an enemy's shot: a streak from its muzzle toward the bottom of the screen */

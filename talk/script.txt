@@ -1,0 +1,105 @@
+# Sodium Quay: everything the game says. tools/talk.py packs it into public/talk/<id>.mp3, and src/voice.js reads
+# this same file to know which lines there are, who says them, and the radio captions.
+#
+#   voice NAME KOKORO SPEED us|gb    a speaker, and its Kokoro voice: one of Kokoro's, or a blend
+#                                    (am_onyx*0.5+am_adam*0.5). Every line is rendered with Kokoro, into
+#                                    public/talk/kokoro/: the game plays that set with ?voices=kokoro.
+#   drama NAME: [direction]          the speaker is voiced by Fish Audio Drama 3 in the game: tools/talk_drama.py
+#                                    renders takes of its lines, cloned from talk/refs/NAME.flac, with this
+#                                    direction in front of each. Without this line the speaker is Kokoro's.
+#   respell WORD SPELLING            how Drama 3 is given a word that is marked up with phonemes for Kokoro
+#   == NAME                          the lines of that speaker follow
+#   id: text                         a line. Numbered ids (raid.see.2) are variants the game picks between.
+#   id: [direction] text             a direction of the line's own, for Drama 3, in place of the speaker's
+#
+# The clips are clean speech. The arcade sound (low sample rate, few bits, band-pass, drive, echo, radio static)
+# is added in the browser, per speaker: see PROFILE in src/voice.js.
+# Pronunciation: [Word](/phonemes/) in misaki's notation, for Kokoro. Quay is said "kway", as it is spelled, so
+# every Quay is written [Quay](/kwˈA/), and Drama 3 is given "Kway". André remarked that it sounded like "key",
+# the dictionary's way (2026-12-21); "kway" is Claude's reading of what he wants.
+# tools/talk.py --audition renders the name all three ways with Kokoro (key, kway, kay).
+# Keep lines short. A bark is one or two words; only the radio speaks in sentences.
+
+# Kokoro's announcer is half am_onyx, the deepest voice, and half am_adam, the clearest: am_onyx alone was heard
+# wrong by whisper on 7 short lines of 12, am_adam alone sounded like plain text-to-speech and not like an
+# announcer. Its radio is a blend too: af_heart, Kokoro's default voice, was too easy to recognise.
+voice announcer am_onyx*0.5+am_adam*0.5 0.88 us   # the arcade announcer: deep, slow, short and loud
+voice raider    am_fenrir 1.15 us   # the Breakwater crew
+voice heavy     bm_lewis  1.0  gb   # the armoured raiders: a lower voice
+voice worker    am_puck   1.1  us   # dock workers
+voice worker2   af_sarah  1.1  us
+voice radio     af_kore*0.5+bf_emma*0.5 1.05 us   # port control, on the inspector's radio
+
+# Drama 3 (André asked to try it, 2026-12-21, for an announcer that sounds like one). Each speaker's voice was
+# designed from the description in DESIGN in tools/talk_drama.py; the pick among the candidates is in
+# talk/refs/picks.json.
+drama announcer: [deep, firm and commanding, with weight]
+drama radio: [low and steady, clipped, firm]
+drama raider: [shouting]
+drama heavy: [low, menacing growl]
+drama worker: [terrified, pleading]
+drama worker2: [frightened, pleading]
+respell quay kway
+
+== announcer
+title: Sodium [Quay](/kwˈA/)!
+diff.0: Deckhand.
+diff.1: Inspector.
+diff.2: Harbor master.
+stage.1: Stage one. [Quay](/kwˈA/) seven.
+stage.2: Stage two. Shed C.
+stage.3: Final stage. Pier end.
+reload: Reload!
+# The med kit and the heat sight are called by other words: through the effects whisper heard "Med kit!" as
+# "Men kiss" and "Heat sight!" as "We need sight" in this voice, and these two as written.
+med: First aid!
+heat: Heat vision!
+auto: Carbine!
+scatter: Deck sweeper!
+pistol: Sidearm.
+warning: Warning!
+danger: Danger!
+holdfire: Hold your fire!
+jam: Jammed!
+combo.2: Good shot!
+combo.3: Sharp!
+combo.4: Bullseye!
+combo.5: Ice cold!
+clear: Stage clear!
+untouched: Untouched!
+win: Port secured!
+over: [grim, slow and low] Shift over.
+
+== raider
+raid.see.1: There!
+raid.see.2: Open fire!
+raid.see.3: The inspector!
+raid.see.4: Hold the line!
+raid.down.1: [shouting, alarmed] Man down!
+raid.down.2: [crying out in pain] I'm hit!
+raid.nade: Grenade!
+
+== heavy
+heavy.see.1: Coming through!
+heavy.see.2: You're done, inspector!
+heavy.armor: [low, mocking growl] Is that all?
+
+== worker
+w1.see.1: Don't shoot!
+w1.see.2: I work here!
+w1.safe: [relieved, out of breath] Thanks, inspector!
+
+== worker2
+w2.see.1: Don't shoot!
+w2.see.2: Please, I work here!
+w2.safe: [relieved, out of breath] Thank you!
+
+== radio
+radio.s1: Inspector, the Breakwater crew is inside the fence. Clear [quay](/kwˈA/) seven.
+radio.s2: They've moved into shed C. Dock workers are still in there. Check your targets.
+radio.s3: Last stop, berth three. Don't let them reach the freighter.
+radio.boss: [urgent] Gunboat off the pier! That's the Skarv. Hit the blue core to jam its gun.
+radio.half: [urgent] She's taking on water. Keep firing!
+radio.sunk: [relieved, warm] Skarv is going down. Good work, inspector.
+radio.over: [worried, calling out] Inspector? Inspector, respond!
+radio.win: [calm, proud] Port control to all units. The [quay](/kwˈA/) is ours. Go home, inspector.

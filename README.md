@@ -13,7 +13,9 @@ Play it at https://a403.space/sodium-quay/
 | Reload | R, Space or right-click |
 | Pause | P or Esc |
 | Sound on/off | M |
+| How much the announcer says | "Full" or "Intro only", on the title screen and the pause screen |
 
+Sound starts with your first click, tap or key press. With the announcer on "Intro only" he says the game's name and each stage's name and nothing else; the radio, the raiders and the dock workers speak as before. The choice is saved in the browser.
 Raiders in red coats fire when the brackets close on them. Workers in lime vests cost 1000 points and one health if you hit them. Teal cases give a med kit, a weapon or a heat sight. The heat sight shows the port as a heat camera for 12 seconds: people glow, so raiders are easy to find in the fog. Dock workers glow too; their vest and hard hat stay dark. Yellow drums explode.
 
 ## Commands
@@ -24,11 +26,12 @@ npm run dev       # dev server with hot reload
 npm run lint
 npm run build     # output in dist/
 npm run preview   # serves the build at http://localhost:4173/sodium-quay/
+npm run check:sound   # checks the sound in a headless Chrome; needs `npm run dev` running
 ```
 
 ## How the code is organized
 
-The game is plain JavaScript modules with three.js. It has no framework and no asset files: textures are drawn on canvases and all sound is synthesized.
+The game is plain JavaScript modules with three.js. It has no framework. Textures are drawn on canvases, and sound effects and music are synthesized. The only asset files are the spoken lines in `public/talk/`.
 
 The look is a mid-1990s 32-bit console. The 3D view is drawn about 240 pixels high and enlarged with sharp pixels, the colours are dithered down to 15 bits, the textures are small, grainy and unsmoothed, and fog closes the distance. `LINES` in `src/gfx.js` sets the height.
 
@@ -48,10 +51,59 @@ The look is a mid-1990s 32-bit console. The 3D view is drawn about 240 pixels hi
 | `src/hud.js` | HUD, menu screens, and the 2D overlay (crosshair, warning brackets) |
 | `src/flow.js` | Title, stage start, tally, game over, pause |
 | `src/input.js` | Pointer, keyboard and button handlers |
-| `src/audio.js` | Sound effects and music |
+| `src/audio.js` | Sound effects, and the mixer that effects, voices and music play through |
+| `src/voice.js` | Spoken lines: loading, the arcade effects for each speaker, the announcer's queue, barks |
+| `src/music.js` | The soundtrack: tells the musicbox player which cue and intensity the game is in |
+| `music/sodium-quay.scrim` | The score |
+| `talk/script.txt` | Every spoken line, and who says it |
+| `vendor/musicbox/` | The [musicbox](https://github.com/andre-larsson/musicbox) player, copied in (Apache 2.0) |
+| `tools/` | The voice tools (`talk.py`, `talk_drama.py`), the sound check and the music check; not part of the build |
 | `src/assets.js` | Generated textures, shared materials and geometry; what each material looks like in the heat sight |
 | `src/gfx.js` | Renderer, scene, camera, lights; the low-resolution screen with its dither and heat-sight shader |
 | `src/debug.js` | Test hooks, loaded only with `?debug=1` |
+
+## Sound
+
+Sound effects are synthesized in `src/audio.js`. Each one is a few noise bursts and tones, placed left or right by where its source is on screen, with a shared reverb.
+
+**Voices.** Four kinds of speaker: an arcade announcer, the raiders, the dock workers, and port control on the radio. `talk/script.txt` holds every line, and says who voices each speaker. The clips in `public/talk/` are clean speech.
+
+A speaker with a `drama` line in the script is voiced by [Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3), run locally (it needs a 24 GB GPU and about 36 GB of free memory). Drama 3 has no fixed voices. It designs one from a written description, and it clones a voice, with its delivery, from a clip. So each speaker has a reference clip in `talk/refs/`, and every line is cloned from it with a direction such as `[low, menacing growl]` in front:
+
+```bash
+../drama3-tts/.venv/bin/python tools/talk_drama.py --design   # a voice for each speaker that has none (DESIGN in the tool)
+../drama3-tts/.venv/bin/python tools/talk_drama.py            # four takes of every line that lacks them, checked, one picked
+../drama3-tts/.venv/bin/python tools/talk_drama.py --report   # which lines have a passing take
+../drama3-tts/.venv/bin/python tools/talk_drama.py --use announcer=1   # take another candidate as a speaker's voice
+```
+
+`--design` writes every candidate, with a few game lines cloned from it, to `talk/audition/drama/`, and an `index.html` there to play them. It picks by measurement; `--use` overrules it by ear. After `--use`, render that speaker's lines again. A take passes when [whisper.cpp](https://github.com/ggml-org/whisper.cpp) hears its words (and hears Quay as "kway", not "key"), it has no whistle and no long silence, and it still sounds like the reference.
+
+Every line is also rendered with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), which runs on the CPU. `tools/talk.py` does that, and packs both sets:
+
+```bash
+../kokoro-tts/.venv/bin/python tools/talk.py            # needs a Kokoro install at ../kokoro-tts or $KOKORO_DIR
+../kokoro-tts/.venv/bin/python tools/talk.py --check    # also has whisper.cpp transcribe every clip
+../kokoro-tts/.venv/bin/python tools/talk.py --preview  # also writes talk/preview.mp3, every line in order
+../kokoro-tts/.venv/bin/python tools/talk.py --audition # writes talk/audition/: other Kokoro voices to compare by ear
+```
+
+`public/talk/` is the game's set: Drama 3's picked takes, and Kokoro's clips for a speaker without a `drama` line. `public/talk/kokoro/` is Kokoro's set of every line. Add `?voices=kokoro` to the address to play the game with it and compare. A Kokoro voice is one of Kokoro's or a blend of them, such as `am_onyx*0.5+am_adam*0.5`. Quay is said "kway" in every line.
+
+The arcade sound is added in the browser, so it can be tuned without rendering again. `PROFILE` in `src/voice.js` has the settings for each speaker: the sample rate and number of bits the clip is crushed to, the band it plays in, the drive, the echo, and the radio's static.
+
+**Music.** `music/sodium-quay.scrim` is a [musicbox](https://github.com/andre-larsson/musicbox) score with six cues: `title`, `patrol`, `combat`, `boss`, `clear` and `over`. It has three layers. The combo multiplier raises the intensity, and so does low health. The music heats up at once and cools down slowly (`musicFollow` in `src/music.js`): the fight's cue stays through the short walks between waves, and the intensity falls one step only after the game has asked for less for 8 bars. To hear the score, or to edit it:
+
+```bash
+npx -y github:andre-larsson/musicbox check music/sodium-quay.scrim   # errors, warnings and an analysis
+npx -y github:andre-larsson/musicbox link music/sodium-quay.scrim    # a link that opens it in the editor
+```
+
+**Checking.** `npm run check:sound` plays the game in a headless Chrome. It checks that every voice line loads, that the music follows the game, and that pause holds the sound. It prints the level of each bus. With `-- --hear` it also records voices over combat music and gunfire, and has whisper.cpp transcribe the recordings. It cannot tell whether anything sounds good. `npm run check:voices` plays every line alone through its effects, prints how loud it comes out, and has whisper.cpp transcribe it (`-- --voices kokoro` for Kokoro's set). `npm run check:music` has a bot play for a few minutes and counts how often the cue and the intensity change, against how often the game asks for a change.
+
+With `?debug=1`, `sodiumQuay.say('reload')`, `sodiumQuay.bark('raid.see.1')`, `sodiumQuay.sfx.boom()` and `sodiumQuay.music('boss', 2)` play single sounds from the console. On the dev server, `sodiumQuay.audition('announcer.michael')` plays a clip from `talk/audition/` through the announcer's effects, and `sodiumQuay.audition('radio.kore', 'radio')` through the radio's. `sodiumQuay.audition('drama/announcer.s2')` does the same for a Drama 3 candidate.
+
+Credits for the music player and the voices are in `public/NOTICE.txt`.
 
 ## Changing a stage
 

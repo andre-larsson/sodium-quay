@@ -1,0 +1,28 @@
+Sodium Quay: notices
+
+Music
+The soundtrack is a musicbox score (music/sodium-quay.scrim in the game's repository), played in the browser by
+the musicbox player: https://github.com/andre-larsson/musicbox
+musicbox is licensed under the Apache License, Version 2.0, and includes software derived from Scrimshaw Jukebox
+by Simon Willison. Its licence and its notice are in licenses/musicbox-LICENSE.txt and licenses/musicbox-NOTICE.txt.
+
+Voices
+Built with Fish Audio.
+
+The spoken lines (the files in talk/) are audio made with Fish Audio Drama 3 (https://fish.audio/,
+https://huggingface.co/fishaudio/drama-3). These Fish Audio Materials are licensed under the Fish Audio Community
+License, Version 1.0. Copyright © 39 AI, INC. All Rights Reserved. No Fish Audio Materials (the model or its code)
+are distributed with the game. The clips are output of the model: audio it generated from the game's script. The
+licence does not count a model's output as a Derivative Work of the Fish Audio Materials (its Definitions), so the
+notice above is given for the materials the clips were made with, and "Built with Fish Audio" is shown on the
+game's title screen because the game uses them.
+
+The lines in talk/kokoro/, which the game plays with ?voices=kokoro in its address, are audio made with Kokoro
+(https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0. The Kokoro model is not distributed with the
+game, only audio made with it.
+
+The takes were trimmed of silence, set to -16 LUFS through a limiter, and encoded as MP3. Every voice is
+synthetic: Drama 3 designed each from a written description, and no voice was cloned from a real person. The game
+adds the low-fidelity "arcade" effects itself as it plays them.
+
+Everything else you hear is synthesized by the game with Web Audio.

@@ -3,6 +3,7 @@ import { camera, view } from './gfx.js';
 import { game, pl, rail, hooks } from './state.js';
 import { spawnFigure, figGone } from './figures.js';
 import { spawnBoss } from './boss.js';
+import { sfx } from './audio.js';
 
 /* The camera walk. rail.phase is 'move' (walking to node i), 'hold' (standing at node i
    until its wave is cleared), or 'done'. Node format: see stages.js. */
@@ -29,7 +30,10 @@ function railNext() {
 
 export function railUpdate(dt) {
   if (rail.phase === 'move') {
+    // a footstep at the bottom of each bob of the head
+    const st = Math.floor(rail.walk * 7.5 / Math.PI + .5);
     rail.t += dt / rail.dur; rail.walk += dt;
+    if (Math.floor(rail.walk * 7.5 / Math.PI + .5) !== st) sfx.step();
     const k = smooth(Math.min(1, rail.t));
     rail.pos.lerpVectors(rail.fp, rail.tp, k); rail.look.lerpVectors(rail.fl, rail.tl, k);
     if (rail.t >= 1) {

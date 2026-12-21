@@ -4,6 +4,7 @@ import { camera } from './gfx.js';
 import { mat, prism, coatTex, legTex, maskTex, faceTex, vestTex, grainTex, PLANE, SHADOW } from './assets.js';
 import { game, world, mult } from './state.js';
 import { sfx } from './audio.js';
+import { say, bark, pick } from './voice.js';
 import { burst, boomFx } from './effects.js';
 import { part, strut, addEnt, entRemove, proxy } from './world.js';
 import { banner } from './ui.js';
@@ -91,6 +92,7 @@ export function spawnFigure(s, wave) {
     hp: kind === 'heavy' ? 3 : 1, state: 'wait', t: -(s.d || 0), mesh: null,
     p: new V3().fromArray(s.p || s.to), from: s.from ? new V3().fromArray(s.from) : null,
     drop: s.drop || (s.roof ? 1.95 : .85), canDuck: !s.from, aimT: 0, aimDur: 1, tele: 0, leaving: false, walk: 0, shots: 0, duckT: 1,
+    warned: false, vo: Math.random() < .5 ? 'w1' : 'w2',   // vo: which of the two dock worker voices
     update(dt) { figUpdate(this, dt); },
     onHit(zone, pt, dmg) { return figHit(this, zone, pt, dmg); },
     telePos(v) { const m = this.mesh.position; return v.set(m.x, m.y + (this.kind === 'heavy' ? 1.5 : 1.3), m.z); }
@@ -107,11 +109,14 @@ function figAppear(e) {
   if (e.from) { g.position.copy(e.from); e.state = 'run'; }
   else { g.position.copy(e.p); g.position.y -= e.drop; e.state = 'rise'; }
   e.t = 0; e.hittable = true; world.hitDirty = true; world.G.add(g);
+  // a dock worker always calls out, which cuts off a raider; raiders shout now and then
+  if (!e.hostile) bark(pick(e.vo + '.see'), g.position, { force: true, rest: 1 });
+  else if (Math.random() < (e.kind === 'heavy' ? .8 : .5)) bark(pick(e.kind === 'heavy' ? 'heavy.see' : 'raid.see'), g.position);
 }
 
 function figArrive(e) {
   if (e.leaving) { figGone(e, true); return; }
-  if (e.hostile) { e.state = 'aim'; e.aimDur = e.aimT = aimTime(e.kind) * (e.shots ? .8 : 1); }
+  if (e.hostile) { e.state = 'aim'; e.warned = false; e.aimDur = e.aimT = aimTime(e.kind) * (e.shots ? .8 : 1); }
   else if (e.s.from && !e.s.p) { figGone(e, true); return; }
   else e.state = 'cower';
   e.t = 0;
@@ -121,7 +126,7 @@ function figArrive(e) {
 export function figGone(e, safe) {
   if (!e.alive) return;
   if (e.hostile && e.state !== 'dying' && e.wave) e.wave.left--;
-  if (safe && !e.hostile && e.state !== 'dying') { game.stats.safe++; addScore(200, headPos(e), 'SAFE '); }
+  if (safe && !e.hostile && e.state !== 'dying') { game.stats.safe++; addScore(200, headPos(e), 'SAFE '); if (game.mode === 'play') bark(e.vo + '.safe', headPos(e)); }
   entRemove(e);
 }
 
@@ -134,15 +139,19 @@ export function figKill(e, head, silent) {
   if (silent) return;
   game.stats.kills++;
   const base = ({ grunt: 100, heavy: 300, thrower: 150 })[e.kind] + (head ? 100 : 0);
-  if (head) { game.stats.heads++; sfx.head(); } else sfx.down();
+  if (head) { game.stats.heads++; sfx.head(hp); } else sfx.down(hp);
   addScore(base * mult(), hp, head ? 'HEAD ' : '');
+  // one of the raiders still standing reports it, or the one who fell does
+  const mate = e.wave && e.wave.figs.find(f => f !== e && f.alive && f.hostile && f.mesh && f.state !== 'dying');
+  if (mate && Math.random() < .3) bark('raid.down.1', mate.mesh.position);
+  else if (!head && Math.random() < .25) bark('raid.down.2', hp);
 }
 
 export function workerDown(e) {
   if (e.state === 'dying' || e.state === 'wait') return;
   const hp = headPos(e);
   e.state = 'dying'; e.t = 0; e.hittable = false; world.hitDirty = true; e.mesh.userData.shadow.visible = false;
-  game.stats.workersHit++; sfx.bad(); addScore(-1000, hp, ''); banner('Dock worker hit', '−1000 and one health', 1500);
+  game.stats.workersHit++; sfx.bad(); say('holdfire', { ttl: 2 }); addScore(-1000, hp, ''); banner('Dock worker hit', '−1000 and one health', 1500);
   hurt(1, true);
 }
 
@@ -152,7 +161,7 @@ function figHit(e, zone, pt, dmg) {
   const head = zone === 'head';
   e.hp -= head ? 99 : dmg;
   if (e.hp <= 0) figKill(e, head);
-  else { e.aimT = Math.min(e.aimDur, e.aimT + .45); burst(pt, 6, 'spark', 3, .06); sfx.clank(); addScore(20, pt, 'ARMOR '); }
+  else { e.aimT = Math.min(e.aimDur, e.aimT + .45); burst(pt, 6, 'spark', 3, .06); sfx.clank(pt); addScore(20, pt, 'ARMOR '); if (Math.random() < .5) bark('heavy.armor', pt); }
   return true;
 }
 
@@ -160,7 +169,7 @@ function enemyFire(e) {
   e.shots++;
   const m = e.mesh.position;
   tmpA.set(m.x, m.y + 1.28, m.z); tmpB.copy(camera.position).sub(tmpA).normalize(); tmpA.addScaledVector(tmpB, .9);
-  boomFx(tmpA, 1.7, 0xffe2a8, .1); sfx.eshot();
+  boomFx(tmpA, 1.7, 0xffe2a8, .1); sfx.eshot(tmpA);
   tracer(tmpA, .16);
   hurt(1);
 }
@@ -187,13 +196,15 @@ function figUpdate(e, dt) {
     case 'aim': {
       // e.tele (0..1) drives the closing brackets on the overlay
       e.aimT -= dt; e.tele = clamp(1 - e.aimT / e.aimDur, .01, 1);
+      // the brackets flash for the last quarter: a double beep from where the raider stands
+      if (e.tele > .75 && !e.warned) { e.warned = true; sfx.warn(m); }
       if (e.aimT <= 0) {
         e.tele = 0;
         tmpA.copy(m).sub(camera.position); camera.getWorldDirection(tmpB);
-        if (tmpA.dot(tmpB) > 0) { if (e.kind === 'thrower') { e.shots++; launch(headPos(e), 'grenade'); } else enemyFire(e); }
+        if (tmpA.dot(tmpB) > 0) { if (e.kind === 'thrower') { e.shots++; launch(headPos(e), 'grenade'); bark('raid.nade', m, { force: true }); } else enemyFire(e); }
         if (!e.alive || game.mode !== 'play') return;
         if (e.canDuck) { e.state = 'duck'; e.t = 0; e.duckT = rnd(1.1, 1.9); }
-        else e.aimDur = e.aimT = aimTime(e.kind) * .85;
+        else { e.aimDur = e.aimT = aimTime(e.kind) * .85; e.warned = false; }
       }
       break;
     }

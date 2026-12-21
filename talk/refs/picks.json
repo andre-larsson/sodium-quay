@@ -1,0 +1,44 @@
+{
+ "radio": {
+  "seed": 2,
+  "style": "dispatcher",
+  "why": "chosen by ear",
+  "description": "a port-control dispatcher, a woman in her forties with a low, dry, slightly hoarse voice, clipped, fast and urgent, used to giving orders over a radio",
+  "line": "[clipped, urgent] Inspector, this is port control. The Breakwater crew is inside the fence. [firmly] Move up the lane and check every container. Do not let them reach the freighter."
+ },
+ "announcer": {
+  "seed": 3,
+  "style": "deep",
+  "why": "the lowest voice in its cloned lines (138 Hz) of the candidates whose clones say their words and stay close to it, by measurement and not by ear",
+  "description": "the announcer voice of an arcade game: a man with a very deep, resonant bass voice, like the narrator of a film trailer. He speaks slowly, with great weight and authority, firm and commanding, and he never shouts or raises his pitch",
+  "line": "[very deep, slow, commanding] Welcome, inspector. [firm] Take aim. Good shot. [with weight] Stage clear. [grand] The port is secured."
+ },
+ "raider": {
+  "seed": 4,
+  "style": "raider",
+  "why": "its clones say their words and stay closest to it, by measurement and not by ear",
+  "description": "an armed raider in his thirties with a rough, hoarse voice, shouting across the yard, angry and out of breath",
+  "line": "[shouting] There he is! By the containers! [yelling] Open fire! [angry] Don't let the inspector through! Move, move!"
+ },
+ "heavy": {
+  "seed": 4,
+  "style": "bruiser",
+  "why": "chosen by ear",
+  "description": "a huge raider in heavy armour, a giant of a man with a very deep, slow, growling voice, loud and sure of himself, with an English accent",
+  "line": "[growling, loud] Out of my way! [mocking] You picked the wrong pier, inspector. [shouting] Nobody gets past me! Nobody!"
+ },
+ "worker": {
+  "seed": 1,
+  "style": "docker",
+  "why": "its clones say their words and stay closest to it, by measurement and not by ear",
+  "description": "a dock worker in his fifties caught in the gunfight, terrified, breathless and pleading, his voice cracking",
+  "line": "[terrified, pleading] Don't shoot! Please, don't shoot! [desperate] I work here! I only drive the forklift! [relieved] Thank you. Thank you, inspector!"
+ },
+ "worker2": {
+  "seed": 2,
+  "style": "operator",
+  "why": "its clones say their words and stay closest to it, by measurement and not by ear",
+  "description": "a young woman who works the cranes, caught in the gunfight, frightened and breathless, her voice high and shaking",
+  "line": "[frightened, pleading] Don't shoot! Please, I work here! [desperate] I'm only the crane operator! [relieved] Oh, thank you. Thank you!"
+ }
+}

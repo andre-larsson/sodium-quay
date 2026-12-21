@@ -1,8 +1,9 @@
 import './style.css';
 import { renderer, camera, resize, render, heatView } from './gfx.js';
-import { game, pl, world, rail, WEAP, HEAT_TIME } from './state.js';
+import { game, pl, world, rail, WEAP, HEAT_TIME, mult } from './state.js';
 import { $ } from './util.js';
-import { music } from './audio.js';
+import { sfx } from './audio.js';
+import { musicFollow } from './music.js';
 import { fxUpdate, snowUpdate } from './effects.js';
 import { shoot, finishReload } from './combat.js';
 import { railUpdate, camUpdate } from './rail.js';
@@ -16,6 +17,7 @@ let last = 0;
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
+  const t0 = game.time;
   if (game.mode === 'title') {
     // slow drift over the first stage behind the menu
     game.time += dt;
@@ -26,7 +28,8 @@ function frame(ts) {
     game.time += dt;
     if (game.mode === 'play') {
       pl.cool = Math.max(0, pl.cool - dt); pl.kick = Math.max(0, pl.kick - dt * 6);
-      game.invuln = Math.max(0, game.invuln - dt); game.vig = Math.max(0, game.vig - dt * 1.6); game.heat = Math.max(0, game.heat - dt);
+      game.invuln = Math.max(0, game.invuln - dt); game.vig = Math.max(0, game.vig - dt * 1.6);
+      if (game.heat > 0) { game.heat = Math.max(0, game.heat - dt); if (game.heat <= 0) sfx.heatOff(); }
       if (pl.reload > 0) { pl.reload -= dt; if (pl.reload <= 0) finishReload(); }
       railUpdate(dt);
     }
@@ -36,16 +39,30 @@ function frame(ts) {
       for (const e of world.ents.slice()) if (e.alive) e.update(dt);
       if (world.ents.length > 60) world.ents = world.ents.filter(e => e.alive);
       if (pl.held && WEAP[pl.weapon].auto) shoot();
-      music(!!(rail.wave && rail.wave.left > 0) || !$('boss').hidden);
       if (game.hudDirty) hudDraw();
     }
     fxUpdate(dt); snowUpdate(dt);
   }
+  soundtrack(game.time - t0);
   // the heat sight: on while its timer runs, with static as it switches on and as it runs out
   const heat = game.mode === 'play' ? game.heat : 0;
   heatView(heat > 0); heatDraw(heat);
   render(game.time, heat > 0 ? Math.max(1 - (HEAT_TIME - heat) / .3, 1 - heat / 1.5, 0) : 0);
   drawFx(game.paused ? 0 : dt);
+}
+
+/* Name the music's cue and its intensity from the state of the game. The combo raises the intensity, and so
+   does low health; the gunboat's music is always at least at 1. The music follows these at once on the way up
+   and slowly on the way down: see musicFollow. dt is the game time that passed, 0 in a pause. */
+function soundtrack(dt) {
+  let cue = 'title', n = 0;
+  if (game.mode === 'play') {
+    const boss = !$('boss').hidden;
+    cue = boss ? 'boss' : rail.wave && rail.wave.left > 0 ? 'combat' : 'patrol';
+    n = game.health <= 2 ? 2 : Math.min(2, mult() - 1 + (boss ? 1 : 0));
+  } else if (game.mode === 'tally') cue = 'clear';
+  else if (game.mode === 'over') cue = 'over';
+  musicFollow(cue, n, dt);
 }
 
 function boot() {

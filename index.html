@@ -54,11 +54,17 @@
       <button type="button" class="diff" data-d="1" aria-pressed="true">Inspector</button>
       <button type="button" class="diff" data-d="2" aria-pressed="false">Harbor master</button>
     </div>
+    <div class="btns" role="group" aria-label="Announcer">
+      <span class="lbl" aria-hidden="true">Announcer</span>
+      <button type="button" class="ann" data-a="full" aria-pressed="true">Full</button>
+      <button type="button" class="ann" data-a="intro" aria-pressed="false">Intro only</button>
+    </div>
     <div class="btns">
       <button id="start" type="button" class="primary">Start the shift</button>
       <span class="lbl" id="best"></span>
     </div>
     <p class="portrait-hint">Best in landscape: turn your phone sideways.</p>
+    <p class="credits">Music played by <a href="https://github.com/andre-larsson/musicbox">musicbox</a>. Voices: <a href="https://fish.audio/">Built with Fish Audio</a>. <a href="NOTICE.txt">Notices</a></p>
     <p id="fail" hidden></p>
   </section>
 
@@ -86,7 +92,15 @@
       <button id="resume" type="button" class="primary">Resume</button>
       <button id="quit2" type="button">Back to title</button>
     </div>
+    <div class="btns" role="group" aria-label="Announcer">
+      <span class="lbl" aria-hidden="true">Announcer</span>
+      <button type="button" class="ann" data-a="full" aria-pressed="true">Full</button>
+      <button type="button" class="ann" data-a="intro" aria-pressed="false">Intro only</button>
+    </div>
   </section>
+
+  <!-- what port control says on the radio, as text: shown while the line plays -->
+  <p id="radio" hidden><span class="lbl">Port control</span><span></span></p>
 </div>
 
 <script type="module" src="/src/main.js"></script>

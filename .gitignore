@@ -26,3 +26,11 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# made by the voice tool
+__pycache__
+talk/preview.mp3
+talk/audition/
+
+# Drama 3 takes, candidates and checks
+talk/.cache/

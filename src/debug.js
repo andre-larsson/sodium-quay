@@ -1,20 +1,36 @@
 import { T, V3 } from './three.js';
 import { EYE, clamp } from './util.js';
 import { view } from './gfx.js';
-import { game, world, rail } from './state.js';
+import { game, world, rail, hooks } from './state.js';
 import { STAGES, loadStage } from './stages.js';
 import { startWave } from './rail.js';
 import { spawnBoss } from './boss.js';
 import { headPos } from './figures.js';
 import { toScreen } from './hud.js';
 import { newGame, toTitle } from './flow.js';
+import { AU, sfx } from './audio.js';
+import { say, bark, audition, voiceHush, voiceState, lineSeconds, LINES } from './voice.js';
+import { hurt } from './combat.js';
+import { musicState, musicForce, musicHeld } from './music.js';
 
 /* Test hooks, loaded only with ?debug=1 or #debug. Use them from the browser console:
      sodiumQuay.check(aspect)  list hidden or off-screen targets and blocked walk paths, for every stage;
                                aspect is width / height, 16 / 9 if left out
      sodiumQuay.go(stage, n)   start a game standing at rail node n of a stage
      sodiumQuay.targets()      screen positions of what can be shot right now
-     sodiumQuay.state()        a summary of the game state */
+     sodiumQuay.state()        a summary of the game state
+     sodiumQuay.sound()        the audio clock, which voice lines are loaded, and what the music is playing
+     sodiumQuay.levels(s)      a promise of the peak and RMS level (dB) of each bus over s seconds
+     sodiumQuay.record(s)      a promise of s seconds of what the speakers get: { rate, pcm } with 16-bit mono
+                               samples in base64. tools/sound-check.mjs uses these.
+     sodiumQuay.sfx, .say(id), .bark(id), .lines   the sound effects and the voices, to try by hand
+     sodiumQuay.seconds(id)    how long a line takes to say
+     sodiumQuay.hush(), .title(), .die(), .clear(), .bossNode(stage)   steps the sound check takes:
+                               stop the voices, go to the title, lose, clear the stage, find the gunboat's stop
+     sodiumQuay.audition(name, who)   play talk/audition/NAME.mp3 through the arcade effects of a speaker
+                               ('announcer' if left out), to choose a voice by ear; dev server only
+     sodiumQuay.music(cue, n)  hold a cue of the music at intensity n (0 to 2) whatever the game does;
+                               a cue of null is silence, and music() gives it back to the game */
 window.sodiumQuay = {
   go(stage, node) {
     newGame(stage);
@@ -72,6 +88,46 @@ window.sodiumQuay = {
       if (s && s.x > 4 && s.y > 4 && s.x < view.W - 4 && s.y < view.H - 4) o.push({ x: s.x, y: s.y, t: e.type });
     }
     return o;
+  },
+
+  sfx, say, audition, lines: LINES, seconds: lineSeconds, music: musicForce, hush: voiceHush, title: toTitle,
+  die() { game.health = 1; hurt(1, true); },
+  clear() { hooks.stageClear(); },
+  bossNode: stage => STAGES[stage].rail.findIndex(n => n.boss),
+  bark: id => bark(id, new V3(0, EYE, rail.pos.z - 12), { force: true }),
+
+  sound: () => ({ clock: AU.ctx ? AU.ctx.state : 'none', time: AU.ctx ? AU.ctx.currentTime : 0, muted: AU.muted, voice: voiceState(), music: musicState(), held: musicHeld() }),
+
+  levels(seconds = 2) {
+    const c = AU.ctx; if (!c) return Promise.resolve(null);
+    const taps = { fx: AU.fx, vox: AU.vox, music: AU.duck, master: AU.lim }, m = {};
+    for (const k in taps) { const a = c.createAnalyser(); a.fftSize = 1024; taps[k].connect(a); m[k] = { a, buf: new Float32Array(1024), peak: 0, sum: 0, n: 0 }; }
+    return new Promise(done => {
+      const iv = setInterval(() => {
+        for (const k in m) { const x = m[k]; x.a.getFloatTimeDomainData(x.buf); for (const v of x.buf) { x.peak = Math.max(x.peak, Math.abs(v)); x.sum += v * v; x.n++; } }
+      }, 20);
+      setTimeout(() => {
+        clearInterval(iv);
+        const db = v => v > 0 ? +(20 * Math.log10(v)).toFixed(1) : -120, out = {};
+        for (const k in m) { taps[k].disconnect(m[k].a); out[k] = { peak: db(m[k].peak), rms: db(Math.sqrt(m[k].sum / Math.max(1, m[k].n))) }; }
+        done(out);
+      }, seconds * 1000);
+    });
+  },
+
+  record(seconds = 3) {
+    const c = AU.ctx; if (!c) return Promise.resolve(null);
+    const sp = c.createScriptProcessor(4096, 2, 1), mute = c.createGain(), parts = [];
+    mute.gain.value = 0; AU.lim.connect(sp); sp.connect(mute); mute.connect(c.destination);
+    sp.onaudioprocess = e => { const l = e.inputBuffer.getChannelData(0), r = e.inputBuffer.getChannelData(1), x = new Float32Array(l.length); for (let i = 0; i < l.length; i++) x[i] = (l[i] + r[i]) / 2; parts.push(x); };
+    return new Promise(done => setTimeout(() => {
+      AU.lim.disconnect(sp); sp.disconnect(); sp.onaudioprocess = null;
+      const n = parts.reduce((a, p) => a + p.length, 0), pcm = new Int16Array(n); let o = 0;
+      for (const p of parts) for (const v of p) pcm[o++] = Math.max(-1, Math.min(1, v)) * 32767;
+      const u = new Uint8Array(pcm.buffer); let s = '';
+      for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      done({ rate: c.sampleRate, pcm: btoa(s) });
+    }, seconds * 1000));
   },
 
   state: () => ({

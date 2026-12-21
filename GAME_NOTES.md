@@ -2,6 +2,105 @@
 
 Working notes for the next session. Not documentation: the README has that.
 
+## André's verdict on the Drama 3 voices, and the announcer setting (2026-12-21)
+
+André listened to the Drama 3 voices and the candidates on the audition page, and said:
+
+- "new announcer voice is a bit too much/over-the-top, but we can keep it for now." So the announcer stays candidate 3 (deep) for now; a calmer announcer is an open wish, not asked for yet.
+- "maybe have frequency of announcer barks as a setting (intro only, or full narration)". Built: **Announcer: Full / Intro only**, two buttons on the title screen and on the pause screen, saved in the browser (`sodium-quay.announcer`), Full by default. With Intro only the announcer says the game's name and the stage's name as a stage starts, and nothing else: no calls in play, no difficulty names, no "Warning!", "Stage clear!", "Port secured!" or "Shift over." That is Claude's literal reading of "intro only"; to keep more, add ids to `INTRO` in `src/voice.js`. The radio, the raiders and the workers always speak. There is no "Off" value; he named two.
+- His picks of the other voices, by ear, from `talk/audition/drama/index.html`: **radio 2, raider 4, heavy 4 (the "bruiser" style), worker 1, worker2 2.** Raider, worker and worker2 were already those. The radio (was 3) and the heavy (was 1, the growl) were switched with `--use` and their lines rendered again. The directions on the lines were left as they were (`[low and steady, clipped, firm]` for the radio, `[low, menacing growl]` for the heavy): the heavy's audition lines were made with that direction, but the radio's were made with `[clipped, urgent]`, so the radio in the game is calmer than on the page. The tables below show the earlier picks, made by measurement.
+
+After the switch: all 11 radio and heavy lines have a take both whisper models hear, but for "Hit the blue core to jam its gun" (the small model hears "blue cord"). The new radio speaks faster (the first line is 5.3 s, was 6.3 s) and higher (235 to 300 Hz, to 370 when urgent); the heavy is at 80 to 160 Hz. Through the effects the small model hears 39 of the 49 lines (`npm run check:voices`): the radio lost three single words ("shed C", "core to", "is ours"), and the radio has a caption on screen. `npm run check:sound` passes, with new tests for the setting; `-- --hear` still fails its mark as described below.
+
+He has not yet said anything about the music, about "kway", or about Drama 3 against Kokoro, so both sets still ship.
+
+## Sound, second pass: Drama 3 voices and steadier music (2026-12-21)
+
+André, after the answers below: "I think we should try with drama 3. Also, the music should be a bit more 'persistent' if possible, to make it switch less between normal/intense." Both are built and nobody has listened. The music change is described under **Steadier music** in the next section.
+
+**All six speakers are now Fish Audio Drama 3's** (`drama` lines in `talk/script.txt`). The Kokoro clips of every line still ship, in `public/talk/kokoro/`, and `?voices=kokoro` in the address plays the game with them. This is a trial: once André has chosen, remove the set he drops (delete the `drama` line of a speaker to give it back to Kokoro, or delete `public/talk/kokoro/`, `KOUT` in `tools/talk.py` and `VOICES` in `src/voice.js`). The "Built with Fish Audio" credit (title screen, `public/NOTICE.txt`) is required by the Fish Audio Community License while Drama 3 voices ship; the licence allows non-commercial use and commercial use under USD 500k of yearly revenue.
+
+How the voices were made (`tools/talk_drama.py`, adapted from hotwire-bay-2's): Drama 3 designs a voice from a description, a different one per seed, and clones a voice with its delivery from a clip. Each speaker got 5 to 8 candidates; each candidate is a reference line in character. The pick was by measurement, so it is provisional: whisper hears the words, no whistle, the game lines cloned from it say their words and stay that voice, and for the announcer, the radio and the heavy the lowest pitch in those lines. `talk/refs/` holds the picked reference of each speaker and `picks.json` says why. **`talk/audition/drama/index.html` (not in git) plays all 35 candidates**, each with a few game lines; `tools/talk_drama.py --use announcer=1` takes another, after which that speaker's lines are rendered again. With `?debug=1` on the dev server, `sodiumQuay.audition('drama/announcer.s2')` plays a candidate through the announcer's effects.
+
+| Speaker | Drama 3 voice (candidate) | Direction on its lines | Pitch in its lines |
+|---|---|---|---|
+| announcer | 3, "deep": a film-trailer bass, slow, never shouting | `[deep, firm and commanding, with weight]` | 100 to 210 Hz |
+| radio | 3: a low, dry, clipped dispatcher | `[low and steady, clipped, firm]`, `[urgent]` on the two gunboat lines | 185 to 250 Hz, 280 to 360 when urgent |
+| raider | 4: rough, hoarse, shouting | `[shouting]` | 250 to 420 Hz |
+| heavy | 1, "growl": a very deep, calm, menacing growl | `[low, menacing growl]` | 110 to 135 Hz |
+| worker, worker2 | 1 and 2: terrified, pleading | `[terrified, pleading]`, `[relieved]` on the thanks | 230 to 400 Hz |
+
+- The announcer has two styles on the audition page. "ring" (a ring announcer, the first description tried) shouts every line at 310 to 340 Hz; "deep" was written after that, and is in the game. Claude chose deep because an arcade announcer is usually low and weighty; André may prefer the other.
+- The heavy's first voice ("bruiser") shouted at 330 to 370 Hz, no lower than the raiders, so it was designed again as a growl.
+- The radio's test lines came out shouted with `[clipped, urgent]`; the calmer direction lowered them by about 100 Hz.
+- Drama 3 speaks more slowly than Kokoro: the announcer's one-word calls are 1.1 to 1.8 s (Kokoro: 0.5 to 0.9 s), "Stage one. Quay seven." is 4.3 s, and the first radio line is 6.4 s against 4.0 s. The calls may feel late in a fast fight. `speed` in `PROFILE` (the announcer's is .95, to lower it) is the quick lever.
+- A line can carry its own direction in the script: `over: [grim, slow and low] Shift over.` Kokoro and the captions leave directions out.
+- "Quay": Drama 3 takes no phonemes, so `respell quay kway` in the script gives it "Kway", and a take passes only if whisper hears a kw sound there ("key" fails; tested on Kokoro's three renderings in `talk/audition/`).
+- Each line got 4 takes (up to 10 for four lines). All 49 lines have a take that whisper's large model hears word for word. A second listener, whisper's small model on the clip as packed, also hears 48 of 49; it hears "Warning!" as "Morning!" in all ten takes.
+- Through the arcade effects, alone, whisper's small model hears 41 of the 49 Drama 3 lines and 43 of the 49 Kokoro lines (`npm run check:voices`, and with `-- --voices kokoro`). Over full-intensity music and held fire it hears 11 of 18 test lines, against 16 to 17 for Kokoro: the drawn-out announcer and the shouted barks are harder for it there. Whether a person has the same trouble is for André to say. One retune of the announcer's effects (no low shelf, less drive) made no difference, 17 of 25 against 18, and was undone.
+- `npm run check:sound -- --hear` now FAILS its mark for voices through their effects: 14 to 15 of 18 test lines, and the mark is 16 (it was 18 of 18 with Kokoro). The misses are "Warning!" ("Morning!"), "Bullseye!" ("Boozeye!"), "Grenade!" ("Good night!") and the name Skarv. The advisor's view, which Claude followed: keep the mark and report the failure, do not lower it. Without `--hear` the check passes.
+- The longer lines change the timing. The opening (name, stage, radio) now talks for about 13.5 s, against 7.5 s with Kokoro, and the first wave starts about 4 s in; while a line plays, short calls with a time limit ("Reload!", combo calls) are dropped. After the gunboat, "Port secured!" used to cut the radio's "Skarv is going down" (4.1 s now, the stage clears 3.2 s after the kill): the announcer now waits for the radio at the win (`stageClear` in `src/flow.js`), and the sound check tests it.
+- The barks' gains in `PROFILE` were lowered (raider .8 to .55, heavy .9 to .78, workers .75 to .58): shouted lines came out of the drive about 3 dB louder than Kokoro's. With `?voices=kokoro` the barks are that much quieter than they were.
+- The first squeal check, taken from hotwire-bay-2, failed nearly every shouted candidate (4 of 5 raiders): it flagged loud, high, harmonic voices. It is now a whistle check (one pure tone above 1200 Hz). The pitch figures are rough (autocorrelation; pYIN was worse on creaky voices); spectrograms agreed with them.
+- Drama 3 needs the 24 GB GPU and about 36 GB of free memory, loads in about 4 minutes, and renders at about half real time; all of the above took about 360 takes, an hour and a half with the checks. Claude stopped it afterwards.
+
+**For André to judge by ear, this pass:**
+
+- The announcer: is the deep voice announcer-like, or is the ring style (audition page) nearer to what he meant? Are its calls too slow?
+- The radio: distinct enough now, and is the calm delivery right?
+- Raiders shouting, the heavy's growl, the workers' panic: right for the game, or too much?
+- Is anything hard to understand in a fight ("Warning!", "Bullseye!", "Grenade!" are the lines whisper misses)?
+- Drama 3 or Kokoro, per speaker: play both with and without `?voices=kokoro`.
+- The music: steady enough, and is it right that `patrol` is now only a few seconds at the start of a stage?
+
+## Sound: voices, new effects, a musicbox score (built 2026-12-21)
+
+André asked for spoken lines with arcade-style filters, better sound effects, and a more intense soundtrack. He chose Kokoro clips as audio files (the one exception to "everything in code", now in `AGENTS.md`), all four speakers, and a musicbox score. He left the music's style to Claude, so the style is provisional. He pointed to `~/code/hotwire-bay-2` for how to use Kokoro; `tools/talk.py` and `talk/script.txt` follow its pattern.
+
+André listened once on 2026-12-21 and said four things. Each led to a change the same day, and he has not heard the result yet:
+
+1. "The voices should sound more like announcer." Claude read this as: the announcer sounded like plain text-to-speech. The announcer is now a blend of `am_onyx` and `am_adam`, slower, played 5% lower, with a low shelf and more reverb. Raiders and workers were left as they were.
+2. "Quay sounds like key." Claude read this as wanting "kway", as spelled. Every Quay in the script is now `[Quay](/kwˈA/)`. If he meant something else, `talk/audition/quay.key.mp3`, `quay.kway.mp3` and `quay.kay.mp3` have the three ways.
+3. The radio voice sounded like the generic Kokoro female voice (it was `af_heart`, Kokoro's default). It is now a blend of `af_kore` and `bf_emma`.
+4. No "Sodium Quay!" when the page first gets a click; say it when Start is pressed. Done: Start gives the name, then the stage, then the radio.
+
+Apart from those four points, every choice below was made from numbers and from whisper transcriptions, not by ear.
+
+`tools/talk.py --audition` writes other announcer and radio voices to `talk/audition/` (not in git). With `?debug=1` on the dev server, `sodiumQuay.audition('announcer.michael')` or `sodiumQuay.audition('radio.kore', 'radio')` plays one through the game's effects. If Kokoro's delivery is still not announcer-like, the next step to offer is Fish Audio Drama 3 (`~/code/drama3-tts`), which André chose for acted lines in hotwire-bay-2; it has not been discussed for this game, and its licence needs a "Built with Fish Audio" notice.
+
+**Voices (the Kokoro set, now in `public/talk/kokoro/`).** `talk/script.txt` has 49 lines; the Kokoro set is 216 KB of MP3 (16 kHz mono, -16 LUFS) and the Drama 3 set 364 KB. `talk/preview.mp3` (not in git) plays the game's set, clean, in order.
+
+| Speaker | Kokoro voice | Speed | Arcade profile (`PROFILE` in `src/voice.js`) |
+|---|---|---|---|
+| announcer | `am_onyx*0.5+am_adam*0.5` | 0.88 | 11 kHz, 8 bits, played 5% lower, low shelf, drive, slapback echo, reverb; ducks the music to 40% |
+| raider | `am_fenrir` | 1.15 | 9 kHz, 7 bits, more drive, reverb, random pitch per line |
+| heavy | `bm_lewis` | 1.0 | 8 kHz, 6 bits, played 7% slower |
+| worker, worker2 | `am_puck`, `af_sarah` | 1.1 | 9 kHz, 7 bits, light drive, reverb |
+| radio (port control) | `af_kore*0.5+bf_emma*0.5` | 1.05 | 7 kHz, 8 bits, narrow band, static and a squelch; has an on-screen caption |
+
+- The announcer was `am_onyx` (the deepest voice) at first. whisper heard 7 of its 12 short test lines wrong, so it became `am_adam`, the clearest of seven voices tried, and then the half-and-half blend: 109 Hz against 130 Hz for `am_adam`, and 13 of 14 short lines heard right as clean clips.
+- The clips are quantised on a mu-law curve. With even steps, quiet consonants vanished ("Grenade!" was heard as "Renate").
+- Lines reworded because whisper misheard them: "Steady!" became "Good shot!", "Dead eye!" became "Bullseye!", and "Our people" became "Dock workers". With the deeper announcer, "Med kit!" became "First aid!" and "Heat sight!" became "Heat vision!" (heard as "Men kiss" and "We need sight" through the effects). The banners still say Med kit and Heat sight.
+- Kokoro's model is Apache 2.0. Its pages give no separate licence for the voice packs; `public/NOTICE.txt` credits Kokoro.
+- The Piper voices on this machine were not used: `lessac` is research-only and `ryan` is CC BY-NC-SA.
+
+**Music.** `music/sodium-quay.scrim`, played by musicbox (`vendor/musicbox/`, commit 65d5621, with its LICENSE and NOTICE; copies are in `public/licenses/`). Provisional style: D minor at 144 BPM, a synth bass driving in threes over a four-on-the-floor kick, brass stabs and a saw lead; the boss cue is at 152 BPM with a flat second (E flat). The theme opens with D, C, A, F, the notes of the old in-code lead. Cues: `title` (96 BPM), `patrol`, `combat`, `boss`, `clear` (a fanfare, then the title music), `over`. Intensity 0 to 2 comes from the combo multiplier, or 2 when health is 2 or less (`soundtrack()` in `src/main.js`). `musicbox check` reports no errors or warnings.
+
+**Steadier music (2026-12-21).** André: "the music should be a bit more 'persistent' if possible, to make it switch less between normal/intense." The cause: the walks between waves are 3 to 6 seconds, so the cue fell back to `patrol` after every wave, and one missed shot ends the combo, so the layers dropped out at every miss. Now `musicFollow` in `src/music.js` follows the game at once on the way up and slowly on the way down. `CALM` = 8 s without a raider before `combat` or `boss` gives way to `patrol` (longer than any walk between waves, so `patrol` is now only the lead-in of a stage, about 4 s; that is a side effect André has not judged). `STEP` = 8 bars (13.3 s) of the game asking for less before the intensity falls one step; layers fade in over 0.5 s and out over 2.5 s. Both clocks run on game time, so a pause stops them. Measured with `npm run check:music` (a bot that hits 80% of its shots, 150 s): cue changes fell from about 14 a minute to 2, intensity changes from 5 to 6 a minute to 2. A 4-bar step, the advisor's suggestion, only reached 5.5 a minute, and 12 bars gave the same 2 as 8. The bot is a stand-in; whether it now feels steady is André's to say. Not changed: the announcer still ducks the music to 40% for each call, which may also read as the music coming and going.
+
+**Effects.** `src/audio.js` was rewritten: layered shots, panning by screen position, a shared reverb, and new sounds for footsteps, the bracket warning, combo steps, the heat sight, rockets and grenades, and the gunboat's gun winding up. The old 104 BPM sequencer is gone.
+
+**Checks.** `npm run check:sound` (needs `npm run dev`). Levels on 2026-12-21, in dB before the master gain: combat music about -17.5 RMS, pistol fire -22 RMS with peaks at 0, announcer and radio -11 RMS, barks -17 to -19 RMS. With `--hear`, after the changes above, whisper heard 18 of 18 test lines through their effects, and 16 of 18 over full-intensity music with held carbine fire (it varies by a line or two from run to run with where the music is). The misses were "Quake 7" for "Quay seven" and "Renate" for "Grenade!". The check starts Chrome with its autoplay rule off, so it does not test that the first click unlocks the sound; Safari and iOS are untested.
+
+**For André to judge by ear:**
+
+- Do the voices sound arcade-like, or only distorted? Is the crush too strong or too weak? (`PROFILE`: raise `rate` and `bits` for cleaner, lower them for rougher.)
+- Is the announcer announcer-like now, or does it need acted delivery that Kokoro cannot give (see Drama 3 above)?
+- Is "kway" the pronunciation he wants, and is the new radio voice distinct enough?
+- How often the raiders bark (half of them call out when they appear) and whether "Reload!" every empty magazine is too much (it has an 8 second gap).
+- The music: style, tempo, and whether layer 0 is already intense enough. The layers add parts, not loudness.
+- The balance of music, effects and voices (`AU.mus`, `AU.fx`, `AU.vox` gains in `src/audio.js`).
+
 ## Look: 32-bit console (chosen 2026-12-20)
 
 André chose `console-1` from round 3 (`assets-src/mockups/console-1.png`, top right of `sheet-round3.png`) as the look, and the `thermal` view from round 2 as a timed power-up. Both were built on 2026-12-20. The mockup rounds below are kept as the record of how the choice was made. Git holds the three comparison sheets, the two chosen images and the requests; the other mockup images are ignored (`assets-src/mockups/.gitignore`) and exist only on the machine that generated them.
