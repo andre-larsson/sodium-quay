@@ -32,6 +32,8 @@ export const flash = new T.PointLight(0xffc878, 0, 34, 2); scene.add(flash);
    every pixel a sharp square. The copy also dithers the colours down to 15 bits, and paints the
    heat sight: there, the scene arrives in greys (see assets.js) and becomes heat-camera colours. */
 const LINES = 240;
+/* The title's sign shows the view in a window, a wide strip: fewer lines there. */
+const WIN_LINES = 88;
 const low = new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
 const post = new T.ShaderMaterial({
   depthTest: false, depthWrite: false,
@@ -73,6 +75,7 @@ const quad = new T.Mesh(new T.PlaneGeometry(2, 2), post); quad.frustumCulled = f
 /* Draw one frame. noise (0..1) adds static to the heat sight. */
 export function render(time, noise) {
   post.uniforms.uTime.value = time % 64; post.uniforms.uNoise.value = noise || 0;
+  if (win.w < 2 || win.h < 2) { renderer.setRenderTarget(null); renderer.clear(); return; }   // the window is hidden
   renderer.setRenderTarget(low); renderer.render(scene, camera);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
@@ -94,16 +97,33 @@ export function heatView(on) {
 
 /* K = screen pixels per low-resolution pixel */
 export const view = { W: 1, H: 1, DPR: 1, K: 1 };
+
+/* The part of the screen the 3D view is drawn in, in CSS pixels: all of it, or the box of the element given to
+   viewWindow. The title's sign covers the rest of the canvas. */
+const win = { x: 0, y: 0, w: 1, h: 1 };
+let winEl = null;
+const winWatch = new ResizeObserver(() => resize());
+export function viewWindow(el) {
+  if (el === winEl) return;
+  if (winEl) winWatch.unobserve(winEl);
+  winEl = el; if (el) winWatch.observe(el);
+  resize();
+}
+
 export function resize() {
   view.W = wrap.clientWidth || 1; view.H = wrap.clientHeight || 1;
   view.DPR = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(view.DPR); renderer.setSize(view.W, view.H, false);
+  const r = winEl && winEl.getBoundingClientRect(), o = r && wrap.getBoundingClientRect();
+  win.x = r ? r.left - o.left : 0; win.y = r ? r.top - o.top : 0; win.w = r ? r.width : view.W; win.h = r ? r.height : view.H;
+  renderer.setViewport(win.x, view.H - win.y - win.h, win.w, win.h);
   // each low-resolution pixel covers a whole number of screen pixels, so they all look the same size
-  const cw = glc.width, ch = glc.height, k = Math.max(1, Math.round(ch / LINES)), lw = Math.ceil(cw / k), lh = Math.ceil(ch / k);
+  const cw = Math.max(1, Math.round(win.w * view.DPR)), ch = Math.max(1, Math.round(win.h * view.DPR));
+  const k = Math.max(1, Math.round(ch / (winEl ? WIN_LINES : LINES))), lw = Math.ceil(cw / k), lh = Math.ceil(ch / k);
   view.K = k; low.setSize(lw, lh); post.uniforms.uRes.value.set(lw, lh); post.uniforms.uCrop.value.set(cw / (lw * k), ch / (lh * k));
-  camera.aspect = view.W / view.H;
-  // keep roughly the same horizontal view on every screen shape
-  camera.fov = clamp(2 * Math.atan(Math.tan(46 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, 56, 100);
+  camera.aspect = cw / ch;
+  // keep roughly the same horizontal view on every screen shape, and in the window whatever its shape
+  camera.fov = clamp(2 * Math.atan(Math.tan(46 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, winEl ? 9 : 56, winEl ? 50 : 100);
   camera.updateProjectionMatrix();
   fxc.width = Math.round(view.W * view.DPR); fxc.height = Math.round(view.H * view.DPR);
   fx.setTransform(view.DPR, 0, 0, view.DPR, 0, 0);

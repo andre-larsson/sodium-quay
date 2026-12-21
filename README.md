@@ -12,6 +12,7 @@ Play it at https://a403.space/sodium-quay/
 | Shoot | Click, or tap on a touch screen |
 | Reload | R, Space or right-click |
 | Pause | P or Esc |
+| Menus | Click or tap; or the arrow keys, then Enter |
 | Sound on/off | M |
 | How much the announcer says | "Full" or "Intro only", on the title screen and the pause screen |
 
@@ -33,7 +34,9 @@ npm run check:sound   # checks the sound in a headless Chrome; needs `npm run de
 
 The game is plain JavaScript modules with three.js. It has no framework. Textures are drawn on canvases, and sound effects and music are synthesized. The only asset files are the spoken lines in `public/talk/`.
 
-The look is a mid-1990s 32-bit console. The 3D view is drawn about 240 pixels high and enlarged with sharp pixels, the colours are dithered down to 15 bits, the textures are small, grainy and unsmoothed, and fog closes the distance. `LINES` in `src/gfx.js` sets the height.
+The title screen is a quayside sign: the name on split-flap lettering, a window where a heat camera watches the pier, and the menu on yellow and steel plates. It is HTML and CSS. The window shows the last stage, drawn by the game; `viewWindow` in `src/gfx.js` puts the 3D view there. The tally, game over and pause screens use the same flaps and plates in a panel at the left.
+
+The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn about 240 pixels high and enlarged with sharp pixels, the colours are dithered down to 15 bits, the textures are small, grainy and unsmoothed, and fog closes the distance. `LINES` in `src/gfx.js` sets the height.
 
 | File | Contents |
 |---|---|
@@ -48,7 +51,8 @@ The look is a mid-1990s 32-bit console. The 3D view is drawn about 240 pixels hi
 | `src/props.js` | Containers, cover, drums, supply cases, lamps, glass |
 | `src/world.js` | Building blocks (`box`, `part`, `glow`) and the entity list |
 | `src/effects.js` | Particles, flashes, snow |
-| `src/hud.js` | HUD, menu screens, and the 2D overlay (crosshair, warning brackets) |
+| `src/hud.js` | HUD, which menu screen shows, and the 2D overlay (crosshair, warning brackets) |
+| `src/menu.js` | The menus' sign: split-flap lettering, the worn-steel texture, "How to play", arrow keys |
 | `src/flow.js` | Title, stage start, tally, game over, pause |
 | `src/input.js` | Pointer, keyboard and button handlers |
 | `src/audio.js` | Sound effects, and the mixer that effects, voices and music play through |

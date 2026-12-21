@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Rokkitt:wght@800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="game">
@@ -38,64 +38,83 @@
     <div id="banner" aria-live="polite"></div>
   </div>
 
-  <section id="title" class="screen">
-    <p class="eyebrow">Quay 7 · 02:40 · −14 °C</p>
-    <h1>Sodium <b>Quay</b></h1>
-    <p>A salvage crew called the Breakwater has taken the port to strip a freighter before dawn. You are the night inspector, and the only one inside the fence.</p>
-    <dl class="rules">
-      <dt>Aim</dt><dd>Move the mouse. The walk is automatic.</dd>
-      <dt>Shoot</dt><dd>Click, or tap on a touch screen.</dd>
-      <dt>Reload</dt><dd>R, Space or right-click.</dd>
-      <dt>Targets</dt><dd><span class="red">Red coats</span> shoot when the brackets close on them. <span class="lime">Lime vests</span> are dock workers: hold your fire.</dd>
-      <dt>Extras</dt><dd>Shoot teal cases for gear, yellow drums for a blast.</dd>
-    </dl>
-    <div class="btns" role="group" aria-label="Difficulty">
-      <button type="button" class="diff" data-d="0" aria-pressed="false">Deckhand</button>
-      <button type="button" class="diff" data-d="1" aria-pressed="true">Inspector</button>
-      <button type="button" class="diff" data-d="2" aria-pressed="false">Harbor master</button>
+  <!-- the title: a quayside sign that fills the screen. The 3D view shows in its window, #pano, as a heat camera sees it -->
+  <section id="title" class="screen sign">
+    <header class="sign-top"><h1 class="flaps" id="board">Sodium Quay</h1></header>
+    <div class="pano-row" id="panoRow">
+      <div class="pano" id="pano">
+        <p class="lbl readout">Berth 3 · 02:40 · −14 °C</p>
+        <span class="ramp" aria-hidden="true"></span>
+      </div>
     </div>
-    <div class="btns" role="group" aria-label="Announcer">
-      <span class="lbl" aria-hidden="true">Announcer</span>
-      <button type="button" class="ann" data-a="full" aria-pressed="true">Full</button>
-      <button type="button" class="ann" data-a="intro" aria-pressed="false">Intro only</button>
+    <div class="sign-menu" id="menu">
+      <p id="fail" hidden></p>
+      <button id="start" type="button" class="primary plate">
+        <svg class="chev" viewBox="0 0 64 28" aria-hidden="true"><path d="M0 0h10l10 14-10 14H0l10-14zM22 0h10l10 14-10 14H22l10-14zM44 0h10l10 14-10 14H44l10-14z"/></svg>
+        Start the shift
+      </button>
+      <div class="btns row" role="group" aria-label="Difficulty">
+        <span class="lbl" aria-hidden="true">Difficulty</span>
+        <button type="button" class="opt diff" data-d="0" aria-pressed="false">Deckhand</button>
+        <button type="button" class="opt diff" data-d="1" aria-pressed="true">Inspector</button>
+        <button type="button" class="opt diff" data-d="2" aria-pressed="false">Harbor master</button>
+      </div>
+      <div class="btns row" role="group" aria-label="Announcer">
+        <span class="lbl" aria-hidden="true">Announcer</span>
+        <button type="button" class="opt ann" data-a="full" aria-pressed="true">Full</button>
+        <button type="button" class="opt ann" data-a="intro" aria-pressed="false">Intro only</button>
+      </div>
+      <div class="btns row"><button id="howto" type="button" class="opt">How to play</button></div>
     </div>
-    <div class="btns">
-      <button id="start" type="button" class="primary">Start the shift</button>
+    <div class="sign-help" id="help" hidden>
+      <div class="sheet">
+        <div>
+        <p>A salvage crew called the Breakwater has taken the port to strip a freighter before dawn. You are the night inspector, and the only one inside the fence.</p>
+        <dl class="rules">
+          <dt>Aim</dt><dd>Move the mouse. The walk is automatic.</dd>
+          <dt>Shoot</dt><dd>Click, or tap on a touch screen.</dd>
+          <dt>Reload</dt><dd>R, Space or right-click, or the Reload button.</dd>
+          <dt>Targets</dt><dd><span class="red">Red coats</span> shoot when the brackets close on them. <span class="lime">Lime vests</span> are dock workers: hold your fire.</dd>
+          <dt>Extras</dt><dd>Shoot teal cases for gear, yellow drums for a blast.</dd>
+        </dl>
+        </div>
+        <button id="helpBack" type="button" class="primary plate">Back</button>
+      </div>
+    </div>
+    <footer class="sign-foot">
       <span class="lbl" id="best"></span>
-    </div>
-    <p class="portrait-hint">Best in landscape: turn your phone sideways.</p>
-    <p class="credits">Music played by <a href="https://github.com/andre-larsson/musicbox">musicbox</a>. Voices: <a href="https://fish.audio/">Built with Fish Audio</a>. <a href="NOTICE.txt">Notices</a></p>
-    <p id="fail" hidden></p>
+      <p class="portrait-hint">Best in landscape: turn your phone sideways.</p>
+      <p class="credits">Music played by <a href="https://github.com/andre-larsson/musicbox">musicbox</a>. Voices: <a href="https://fish.audio/">Built with Fish Audio</a>. <a href="NOTICE.txt">Notices</a></p>
+    </footer>
   </section>
 
-  <section id="tally" class="screen" hidden>
+  <section id="tally" class="screen panel" hidden>
     <p class="eyebrow" id="tallyEyebrow">Stage 1 of 3</p>
-    <h2 id="tallyTitle">Quay 7 cleared</h2>
+    <h2 class="flaps" id="tallyTitle">Quay 7 cleared</h2>
     <dl class="stats" id="tallyStats"></dl>
-    <div class="btns"><button id="next" type="button" class="primary">Continue</button></div>
+    <div class="btns"><button id="next" type="button" class="primary plate">Continue</button></div>
   </section>
 
-  <section id="over" class="screen" hidden>
+  <section id="over" class="screen panel" hidden>
     <p class="eyebrow">You are down</p>
-    <h2>Shift over</h2>
+    <h2 class="flaps">Shift over</h2>
     <dl class="stats" id="overStats"></dl>
     <div class="btns">
-      <button id="retry" type="button" class="primary">Retry the stage</button>
-      <button id="quit" type="button">Back to title</button>
+      <button id="retry" type="button" class="primary plate">Retry the stage</button>
+      <button id="quit" type="button" class="steel">Back to title</button>
     </div>
   </section>
 
-  <section id="pause" class="screen" hidden>
-    <p class="eyebrow">Hold</p>
-    <h2>Paused</h2>
+  <section id="pause" class="screen panel" hidden>
+    <h2 class="flaps">Paused</h2>
     <div class="btns">
-      <button id="resume" type="button" class="primary">Resume</button>
-      <button id="quit2" type="button">Back to title</button>
+      <button id="resume" type="button" class="primary plate">Resume</button>
+      <button id="quit2" type="button" class="steel">Back to title</button>
     </div>
-    <div class="btns" role="group" aria-label="Announcer">
+    <div class="btns row" role="group" aria-label="Announcer">
       <span class="lbl" aria-hidden="true">Announcer</span>
-      <button type="button" class="ann" data-a="full" aria-pressed="true">Full</button>
-      <button type="button" class="ann" data-a="intro" aria-pressed="false">Intro only</button>
+      <button type="button" class="opt ann" data-a="full" aria-pressed="true">Full</button>
+      <button type="button" class="opt ann" data-a="intro" aria-pressed="false">Intro only</button>
     </div>
   </section>
 

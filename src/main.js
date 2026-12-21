@@ -19,10 +19,10 @@ function frame(ts) {
   const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
   const t0 = game.time;
   if (game.mode === 'title') {
-    // slow drift over the first stage behind the menu
+    // the heat camera in the sign's window: a slow sweep along the pier, from over the water
     game.time += dt;
-    camera.position.set(.6 + Math.sin(game.time * .21) * .5, 2.2 + Math.sin(game.time * .33) * .12, 3);
-    camera.lookAt(-1.2 + Math.sin(game.time * .17) * .8, 2.6, -30);
+    camera.position.set(7, 1.55 + Math.sin(game.time * .33) * .05, 6);
+    camera.lookAt(-17 + Math.sin(game.time * .17) * 4, 2.1, -50);
     fxUpdate(dt); snowUpdate(dt);
   } else if (!game.paused) {
     game.time += dt;
@@ -46,7 +46,7 @@ function frame(ts) {
   soundtrack(game.time - t0);
   // the heat sight: on while its timer runs, with static as it switches on and as it runs out
   const heat = game.mode === 'play' ? game.heat : 0;
-  heatView(heat > 0); heatDraw(heat);
+  heatView(heat > 0 || game.mode === 'title'); heatDraw(heat);
   render(game.time, heat > 0 ? Math.max(1 - (HEAT_TIME - heat) / .3, 1 - heat / 1.5, 0) : 0);
   drawFx(game.paused ? 0 : dt);
 }

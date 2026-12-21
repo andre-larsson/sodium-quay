@@ -2,6 +2,30 @@
 
 Working notes for the next session. Not documentation: the README has that.
 
+## Menu: the quayside sign (built 2026-12-21)
+
+André chose the mockup "Yard Slab" from a gallery of generated menu mockups and asked for a new menu based on it. The image is `assets-src/mockups/menu-yard-slab.png`; the rest of the gallery was in `/tmp` and is not kept. `assets-src/mockups/menu-concepts.html` is an earlier set of three coded concepts, not used.
+
+What is built, all in code (no image files):
+
+- **Title screen** (`#title` in `index.html`, "the title's sign" in `src/style.css`): the name on split-flap tiles, a wide window, a yellow Start plate with chevrons, and rows for Difficulty, Announcer and How to play. Sizes are in container units, so it keeps its proportions from 640×360 to ultrawide; on a tall screen the name takes two rows.
+- **The window is live.** It shows the pier (the last stage) through the heat sight, with six posed figures (`toTitle` in `src/flow.js`, the camera in `src/main.js`). `viewWindow` in `src/gfx.js` draws the 3D view in the window's box only; the sign's opaque blocks cover the rest of the canvas. The mockup's window was a painted quay with a ship.
+- **Flaps** (`src/menu.js`): one tile per letter, and they run through random letters when a screen appears. "How to play" changes the sign's own flaps (it has 11 tiles, as SODIUM QUAY has). The tally, game over and pause headings are flaps too, in the old left-hand panel.
+- **Worn steel**: one canvas tile of scuffs, laid over the steel, the plates and the letters (`grunge` in `src/menu.js`).
+- **Arrow keys** walk the buttons of any menu; Esc closes "How to play".
+
+Claude's choices, for André to overrule:
+
+- The mockup has one row, "Difficulty: Inspector". The game shows all three difficulties in the row, and the one in force is lit: one click picks any, and the sound check clicks these buttons. The Announcer row is not in the mockup; the setting had to stay on the title.
+- The rules and the story moved from the title to "How to play". A new player can now start without seeing "hold your fire" for lime vests.
+- Lettering is Rokkitt (Google Fonts, weights 800 and 900), stretched to 155% of its height on the flaps to fill them as the mockup's letters do. The HUD keeps Big Shoulders Display.
+- The sign's yellow is the game's amber (`#ffb238`), a little more orange than the mockup's.
+- The focus ring in menus is cream and follows the plate's shape; in the HUD it is still lime.
+- The "Hold" line above "Paused" is gone. The reload rule now also names the Reload button, for touch.
+- The window's caption says "Berth 3 · 02:40 · −14 °C": the pier is Berth 3, and 02:40 is when the shift starts.
+
+Checked on 2026-12-21 in headless Chrome: screenshots at 1672×941, 1280×720, 2560×1080, 667×375 (also at 2x), 640×360 and a 500×844 portrait; arrow keys; `sodiumQuay.check()` returns `[]`; `npm run check:sound` passes. Not checked: a real phone, Safari, hover states, and how the flaps and the window feel in motion.
+
 ## André's verdict on the Drama 3 voices, and the announcer setting (2026-12-21)
 
 André listened to the Drama 3 voices and the candidates on the audition page, and said:
@@ -117,7 +141,7 @@ Not done, and worth asking André about:
 
 - **Targets are still small.** At 240 lines a raider 20 m away is about 17 pixels high, so the face and coat detail only shows up close. The mockup has people nearer the camera. That is a change to camera stops and waves in `src/stages.js`.
 - **No vertex wobble or texture warping.** Both are typical of the hardware and were left out as optional.
-- **The HUD and menus are still sharp, full-resolution text.** The mockup's HUD was a placeholder, so this was not changed.
+- **The HUD is still sharp, full-resolution text.** The mockup's HUD was a placeholder, so this was not changed. The menus were redone later as a sign (see the top of these notes), also at full resolution.
 - **Fog is lighter than in the mockup**, so that far raiders stay visible.
 - **Not checked by a person**: how the look feels in motion, and whether the heat sight's 12 seconds and one case per stage are right.
 

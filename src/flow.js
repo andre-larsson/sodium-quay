@@ -9,6 +9,7 @@ import { makeFigure } from './figures.js';
 import { STAGES, loadStage } from './stages.js';
 import { railStart } from './rail.js';
 import { show, statRows } from './hud.js';
+import { flaps } from './menu.js';
 
 /* Moving between the title, the stages, the tally and game over. */
 
@@ -26,11 +27,11 @@ function saveBest() {
   try { localStorage.setItem(BEST_KEY, String(game.best)); } catch { /* ignore */ }
 }
 
-/* The title screen shows the first stage with a few posed figures. */
+/* The title's sign has a window on the pier, the last stage, with a few posed figures: see the camera in main.js. */
 export function toTitle() {
-  game.mode = 'title'; game.paused = false; sfxHush(); voiceHush(); audioPause(false); loadStage(0);
-  const deco = (k, x, y, z) => { const f = makeFigure(k); f.position.set(x, y, z); f.rotation.y = Math.atan2(.6 - x, 3 - z); world.G.add(f); };
-  deco('grunt', 2.6, 0, -13); deco('grunt', 4.9, 5.2, -12.4); deco('heavy', 3.4, 0, -22); deco('worker', .9, 0, -18); deco('grunt', 4.9, 5.2, -43.4);
+  game.mode = 'title'; game.paused = false; sfxHush(); voiceHush(); audioPause(false); loadStage(STAGES.length - 1);
+  const deco = (k, x, y, z, ry) => { const f = makeFigure(k); f.position.set(x, y, z); f.rotation.y = ry; world.G.add(f); };
+  deco('worker', 1.6, 0, 1.2, 1.1); deco('grunt', -.5, 0, -4.6, .8); deco('heavy', .8, 0, -11, .5); deco('worker', 1.6, 0, -19.4, .3); deco('grunt', 5.6, 0, -10, 0); deco('grunt', 8.3, 0, -24, -.1);
   $('best').textContent = game.best ? 'Best ' + game.best : '';
   show('title');
 }
@@ -72,7 +73,7 @@ function stageClear() {
   if (!win) voiceHush();
   say(win ? 'win' : 'clear', { ttl: 8 }); if (st.dmg === 0) say('untouched', { ttl: 10 }); if (win) say('radio.win', { ttl: 18 });
   $('tallyEyebrow').textContent = win ? 'Shift complete · ' + DIFF[game.diff].n : 'Stage ' + (game.stage + 1) + ' of ' + STAGES.length;
-  $('tallyTitle').textContent = win ? 'Port secured' : STAGES[game.stage].name + ' cleared';
+  flaps($('tallyTitle'), win ? 'Port secured' : STAGES[game.stage].name + ' cleared');
   statRows($('tallyStats'), [
     ['Raiders down', st.kills], ['Headshots', st.heads], ['Accuracy', acc + ' %'],
     ['Workers safe', st.safe + (st.workersHit ? ' (' + st.workersHit + ' hit)' : '')],

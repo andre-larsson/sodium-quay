@@ -1,13 +1,19 @@
 :root{
-  /* layout: one full-bleed 3D stage; HUD pinned to the four corners; menus are a left-hand panel over the live scene */
+  /* layout: one full-bleed 3D stage; HUD pinned to the four corners. The title is a quayside sign that fills the
+     screen, with the 3D view in its window; the other menus are a left-hand panel over the live scene. */
   --night:#081419;      /* deepest background, panel scrim */
   --ice:#e6f0f1;        /* text, crosshair */
   --steel:#8ea3ae;      /* labels, inactive marks */
   --amber:#ffb238;      /* dock lamps, primary action, ammo */
   --signal:#ff5a36;     /* raiders, danger */
   --lime:#c9f23a;       /* dock workers, health */
+  --plate:#1a2130;      /* the sign's steel */
+  --paint:#efe6d0;      /* cream sign paint: menu text */
+  --dim:#8794a6;        /* an option that is not chosen */
+  --grunge:none;        /* a tile of scuffs for steel and paint, drawn by menu.js */
   --display:"Big Shoulders Display","Oswald","Arial Narrow",Impact,sans-serif;
   --body:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --slab:"Rokkitt","Rockwell","Roboto Slab",Georgia,serif;   /* sign lettering */
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -54,37 +60,135 @@ kbd{font:inherit;font-size:.7rem;border:1px solid currentColor;padding:0 4px;opa
 
 button{font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ice);background:rgba(8,20,25,.72);border:1px solid var(--steel);padding:8px 16px 9px;cursor:pointer;border-radius:0}
 button:hover{border-color:var(--ice)}
-button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
-button.primary{background:var(--amber);border-color:var(--amber);color:var(--night);font-weight:900;font-size:1.5rem;padding:10px 26px 12px}
-button.primary:hover{background:#ffc566;border-color:#ffc566}
+button:focus-visible,a:focus-visible{outline:2px solid var(--focus,var(--lime));outline-offset:2px}
 button:disabled{opacity:.4;cursor:not-allowed}
-.hud-br button,button.ann{font-size:.95rem;padding:6px 10px 7px}
-button[aria-pressed="true"]{background:var(--ice);border-color:var(--ice);color:var(--night)}
+.hud-br button{font-size:.95rem;padding:6px 10px 7px}
 
-/* menus */
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:clamp(20px,5vw,56px);overflow-y:auto;
-  background:linear-gradient(90deg,rgba(6,15,19,.95) 0,rgba(6,15,19,.82) 36%,rgba(6,15,19,0) 76%)}
-.screen>:first-child{margin-top:auto}
-.screen>*{max-width:33rem}
+/* ---- menus */
+.screen{position:absolute;inset:0;overflow-y:auto;--focus:var(--paint)}
 .screen p{margin:0}
-h1,h2{font-family:var(--display);font-weight:900;text-transform:uppercase;margin:0;line-height:.84}
-h1{font-size:clamp(3.4rem,10.5vw,7.5rem);letter-spacing:-.005em;text-wrap:balance}
-.screen h1{max-width:none}
-h1 b{color:var(--amber);font-weight:900}
-h2{font-size:clamp(2.6rem,9vw,5.5rem);text-wrap:balance}
-.eyebrow{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}
-.rules{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0}
-.rules dt{color:var(--steel);text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;padding-top:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* split-flap lettering (menu.js makes the flaps). --cw is the width of one flap; the rest follows from it */
+.flaps{--cw:3rem;margin:0;font:900 calc(var(--cw)*1.06)/1 var(--slab);text-transform:uppercase}
+.cells{display:flex;flex-wrap:wrap;gap:calc(var(--cw)*.1) calc(var(--cw)*.4)}
+.word{display:flex;gap:calc(var(--cw)*.05)}
+.flap{position:relative;display:grid;place-items:center;width:var(--cw);height:calc(var(--cw)*1.5);overflow:hidden;border-radius:calc(var(--cw)*.07);
+  background:linear-gradient(#202229,#0f1014 49%,#0b0c0f 51%,#16171c);box-shadow:inset 0 0 0 1px #000,inset 0 2px 0 rgba(255,255,255,.08)}
+/* the letter is stretched to the height of its flap, and worn like the rest of the sign */
+.flap i{font-style:normal;scale:1 1.55;translate:0 4.5%;color:transparent;background:var(--grunge),linear-gradient(var(--amber),var(--amber));-webkit-background-clip:text;background-clip:text}
+.flap i.wide{scale:.86 1.55}
+/* the hinge across the middle, with a pin at each end */
+.flap::after{content:"";position:absolute;inset:calc(50% - 1px) 0 auto;height:2px;background:#000;box-shadow:0 1px 0 rgba(255,255,255,.1)}
+.flap::before{content:"";position:absolute;z-index:1;inset:calc(50% - var(--cw)*.06) 0 auto;height:calc(var(--cw)*.12);
+  background:linear-gradient(#727b8a,#2b303a) left/calc(var(--cw)*.045) 100% no-repeat,linear-gradient(#727b8a,#2b303a) right/calc(var(--cw)*.045) 100% no-repeat}
+
+/* yellow plate with pointed ends: the one main action of a screen */
+.plate{--h:3.2rem;position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-height:var(--h);padding:0 calc(var(--h)*.62);
+  background:none;border:0;color:#15171c;font:900 1.5rem/1 var(--slab);letter-spacing:.05em}
+.plate::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--grunge) 40px 90px/640px,linear-gradient(#ffc45a,var(--amber) 45%,#f3a21e);
+  clip-path:polygon(calc(var(--h)*.3) 0,calc(100% - var(--h)*.3) 0,100% 50%,calc(100% - var(--h)*.3) 100%,calc(var(--h)*.3) 100%,0 50%)}
+.plate:active{translate:0 1px}
+/* the focus ring follows the plate's shape */
+.plate:focus-visible{outline:0;filter:drop-shadow(0 3px 0 var(--focus)) drop-shadow(0 -3px 0 var(--focus)) drop-shadow(3px 0 0 var(--focus)) drop-shadow(-3px 0 0 var(--focus))}
+.plate .chev{position:absolute;left:calc(var(--h)*.72);height:46%;fill:currentColor}
+/* a second action: plain steel */
+.steel{min-height:3.2rem;padding:0 1.2rem;background:var(--grunge),var(--plate);border:2px solid var(--dim);color:var(--paint);font:800 1.3rem/1 var(--slab);letter-spacing:.05em}
+/* a row of the sign: a label and its options, or one action. The option in force is lit. */
+.row{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:0 .5em;min-height:44px;border-top:2px solid rgba(239,230,208,.28);
+  font:800 1.25rem/1 var(--slab);letter-spacing:.05em;text-transform:uppercase}
+.row .lbl{align-self:center;font:inherit;letter-spacing:inherit;color:var(--paint)}
+.row .lbl::after{content:":"}
+.opt{display:flex;align-items:center;gap:.38em;min-height:44px;padding:0 .45em;background:none;border:0;font:inherit;letter-spacing:inherit;color:var(--dim)}
+.opt::before{content:"";width:.44em;height:.44em;box-shadow:inset 0 0 0 .09em currentColor}
+.opt[aria-pressed="true"]{color:var(--amber)}
+.opt[aria-pressed="true"]::before{background:currentColor}
+#howto{flex:1;justify-content:center;color:var(--paint)}
+#howto::before{content:none}
+@media (hover:hover){
+  .plate:hover::before{filter:brightness(1.12)}
+  .steel:hover{border-color:var(--paint)}
+  .opt:hover{color:var(--paint)}
+  .opt[aria-pressed="true"]:hover,#howto:hover{color:#ffcf7d}
+}
+
+/* the title's sign. Sizes are in container units, so the sign keeps its proportions on every screen.
+   Its blocks are opaque and the window between them is not: the 3D view shows through (viewWindow in gfx.js). */
+.sign{container-type:size;display:flex;flex-direction:column;color:var(--paint);border:6px solid;border-color:#414b5c #262d39 #1b212b #333c4a;
+  --pad:clamp(10px,2.2cqw,36px);--gap:clamp(6px,1.7cqh,18px);
+  --bolt:radial-gradient(circle at 38% 32%,#bcc4cf 0 14%,#677184 40%,#161b24 64%,transparent 68%);
+  --bar:linear-gradient(#5a6577,#39424f 35%,#202631)}
+.sign-top,.sign-menu,.sign-help,.sign-foot,.pano-row::before,.pano-row::after{background:var(--grunge),var(--plate)}
+.sign-top{padding:var(--pad) var(--pad) calc(var(--gap) + 6px);
+  background:var(--bolt) left 2px bottom/11px 11px no-repeat,var(--bolt) right 2px bottom/11px 11px no-repeat,var(--bar) bottom/100% 5px no-repeat,var(--grunge),var(--plate)}
+.sign-top .cells{justify-content:center}
+#board{--cw:min(8.6cqw,15.5cqh)}
+.pano-row{flex:1 1 0;min-height:56px;display:grid;grid-template-columns:var(--pad) 1fr var(--pad)}
+.pano-row::before,.pano-row::after{content:""}
+.pano{position:relative;overflow:hidden}
+/* the window's bezel: square outside, round inside */
+.pano::after{content:"";position:absolute;inset:0;border-radius:clamp(6px,1.4cqh,14px);pointer-events:none;
+  box-shadow:0 0 0 3rem var(--plate),inset 0 0 0 2px #06080c,inset 0 0 0 3px rgba(255,255,255,.1),inset 0 6px 18px rgba(0,0,0,.6)}
+.readout,.ramp{position:absolute;z-index:1}
+.readout{left:10px;top:8px;padding:1px 8px;background:rgba(8,5,30,.72);color:var(--paint)}
+/* the heat camera's scale, cold to hot: the colours of ramp() in gfx.js */
+.ramp{right:10px;bottom:8px;width:min(24%,280px);height:12px;border:2px solid #06080c;outline:1px solid rgba(239,230,208,.55);
+  background:linear-gradient(90deg,#0d053d,#450f9e 10%,#b21f94 30%,#ff6614 52%,#ffd63d 78%,#ffffeb)}
+.sign-menu{display:flex;flex-direction:column;padding:calc(var(--gap) + 6px) var(--pad) 0;
+  background:var(--bolt) left 2px top/11px 11px no-repeat,var(--bolt) right 2px top/11px 11px no-repeat,var(--bar) top/100% 5px no-repeat,var(--grunge),var(--plate)}
+.sign .plate{--h:clamp(44px,11.5cqh,7rem);width:100%;margin-bottom:var(--gap);font-size:clamp(1.3rem,min(6.6cqh,5cqw),4.4rem)}
+.sign .row{min-height:clamp(44px,9.6cqh,5.8rem);font-size:clamp(1rem,min(4.9cqh,2.7cqw),3.2rem)}
+.sign .opt{min-height:0}
+.sign-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;padding:5px var(--pad) 7px;border-top:2px solid rgba(239,230,208,.28);box-shadow:0 -2px 0 var(--plate);font-size:.72rem;color:var(--dim)}
+.sign-foot .lbl{color:var(--paint)}
+.credits{margin-left:auto}
+.credits a{color:inherit}
+#fail{padding-bottom:var(--gap);text-align:center;color:var(--signal);font-weight:600}
+/* "How to play" takes the place of the window and the menu */
+.sign-help{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;justify-content:center;padding:calc(var(--gap) + 6px) var(--pad) var(--gap);
+  background:var(--bar) top/100% 5px no-repeat,var(--grunge),var(--plate)}
+.sheet{display:flex;flex-direction:column;gap:clamp(10px,2.6cqh,24px);max-width:46rem;margin:auto 0;font-size:clamp(.78rem,2.5cqh,1.05rem)}
+.sheet>div{display:flex;flex-direction:column;gap:clamp(8px,2cqh,18px)}
+.sign .sheet .plate{--h:clamp(44px,9cqh,4.4rem);flex:none;width:min(100%,16rem);margin:0;font-size:clamp(1.2rem,5cqh,2.2rem)}
+.rules{display:grid;grid-template-columns:auto 1fr;gap:.3em 1.2em;margin:0}
+.rules dt{color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-size:.86em;padding-top:.1em}
 .rules dd{margin:0}
 .red{color:var(--signal);font-weight:600}.lime{color:var(--lime);font-weight:600}
+/* a phone on its side: smaller flaps and rows, and "Back" beside the sheet, so that it all fits without scrolling */
+@container (max-height:460px){
+  #board{--cw:min(8.6cqw,11.4cqh)}
+  .sign-top{padding-top:var(--gap)}
+  .pano-row{min-height:48px}
+  .ramp{display:none}
+  .readout{left:auto;right:10px}
+  .sign .row{min-height:40px}
+  .sheet{flex-direction:row;align-items:center;max-width:none}
+  .sign .sheet .plate{width:auto}
+}
+/* a tall screen: the name takes two rows of flaps, and each label sits above its options */
+@container (max-aspect-ratio:1/1){
+  #board{--cw:min(14cqw,7.4cqh)}
+  .sign .plate{--h:clamp(48px,8cqh,6rem)}
+  .sign .plate .chev{display:none}
+  .sign .row{padding:.5em 0;gap:.5em}
+  .sign .row .lbl{flex-basis:100%;text-align:center}
+  .sign .opt{min-height:44px}
+}
+
+/* tally, game over and pause: a panel at the left, over the live scene */
+.panel{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:clamp(20px,5vw,56px);
+  background:linear-gradient(90deg,rgba(6,15,19,.95) 0,rgba(6,15,19,.82) 36%,rgba(6,15,19,0) 76%)}
+.panel>:first-child{margin-top:auto}
+.panel>*{max-width:33rem}
+.panel .flaps{--cw:clamp(1.9rem,5.2vw,3.6rem);max-width:none}
+.panel .row{justify-content:flex-start;align-self:stretch;margin-top:6px}
+.eyebrow{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}
 .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .stats{display:grid;grid-template-columns:auto auto;gap:2px 28px;margin:0;font-variant-numeric:tabular-nums}
 .stats dt{color:var(--steel);text-transform:uppercase;letter-spacing:.12em;font-size:.76rem;padding-top:2px}
 .stats dd{margin:0;text-align:right;font-weight:600}
 .stats .total{font-family:var(--display);font-weight:900;font-size:2rem;line-height:1.1;color:var(--amber)}
-#fail{color:var(--signal);font-weight:600}
-.credits{font-size:.72rem;color:var(--steel)}
-.credits a{color:inherit}
+@media (max-height:460px){.panel{gap:10px;padding-block:14px}}
 
 /* the radio caption: bottom right over a menu, bottom centre above the heat bar in play */
 #radio{position:absolute;right:20px;bottom:20px;max-width:min(40vw,30rem);margin:0;padding:6px 12px 7px;display:flex;flex-direction:column;gap:1px;
@@ -94,7 +198,7 @@ h2{font-size:clamp(2.6rem,9vw,5.5rem);text-wrap:balance}
 .portrait-hint{display:none;color:var(--amber)}
 @media (orientation:portrait) and (max-width:720px){.portrait-hint{display:block}}
 @media (max-width:720px){
-  .screen{background:rgba(6,15,19,.86)}
+  .panel{background:rgba(6,15,19,.86)}
   .hud-br button kbd{display:none}
   #boss{top:74px;width:70vw}
   #game:not(.playing) #radio{display:none}
