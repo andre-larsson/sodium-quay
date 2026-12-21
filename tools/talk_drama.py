@@ -78,6 +78,17 @@ DESIGN = {
         ('ring', 'the announcer of an arcade game, a big man with a huge, deep, gravelly voice, like a ring announcer at a title fight: '
                  'booming, slow and theatrical, every word punched and drawn out',
          '[booming, drawn out] Welcome, inspector! [punchy] Take aim! Good shot! [louder] Stage clear! [triumphant] The port is secured!')]},
+    # The second announcer (2026-12-21): she calls what happens in play. She must not sound like port control, the
+    # other woman, who is low, dry and hoarse on a radio: so a clear, bright voice, or a cool one that is smooth.
+    'announcer2': {'scene': 'Scene: an arcade hall in the nineteen-nineties. A light-gun shooting game plays, and its two announcers, a man and a woman, '
+                            'call out the events of the game over loud music. This is the woman.',
+                   'cast': 'Announcer', 'low': False, 'try': ['holdfire.2', 'med', 'reload.1', 'combo.5.2'], 'styles': [
+        ('caller', 'the second announcer of an arcade game: a woman in her thirties with a clear, bright, confident voice, like a sports commentator. '
+                   'She calls each event short, sharp and punchy, with energy, and she never screams or squeals',
+         '[crisp, confident] Reload! First aid! Carbine! [sharp, stern] Hold your fire! That\'s a worker! [bright, impressed] Nice shot! Unstoppable!'),
+        ('cool', 'the second announcer of an arcade game: a woman with a smooth, cool, low alto voice, like a late-night radio host. Every word lands firm '
+                 'and clear, unhurried and sure of herself, and she never shouts',
+         '[cool, firm] Reload. First aid. Carbine. [sharp, stern] Hold your fire! That\'s a worker! [low, impressed] Nice shot. Unstoppable.')]},
     'radio': {'scene': 'Scene: the control room of a container port at night, during a raid. The dispatcher talks to an inspector out in the yard, over a hand-held radio.',
               'cast': 'Dispatch', 'low': True, 'try': ['radio.s3', 'radio.half', 'radio.over'], 'styles': [
         ('dispatcher', 'a port-control dispatcher, a woman in her forties with a low, dry, slightly hoarse voice, clipped, fast and urgent, used to giving orders over a radio',

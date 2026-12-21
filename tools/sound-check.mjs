@@ -119,14 +119,19 @@ try {
   await click('#retry'); await sleep(.3);
   // back to Full, a call in the queue and one being said, then Intro only from the pause screen
   await click('#bPause'); await click('#pause .ann[data-a="full"]');
-  await run(`sodiumQuay.say('clear', { cut: true, ttl: 30 }); sodiumQuay.say('reload', { ttl: 30 }); sodiumQuay.say('radio.s2', { ttl: 30 })`);
+  await run(`sodiumQuay.say('clear', { cut: true, ttl: 30 }); sodiumQuay.say('reload.1', { ttl: 30 }); sodiumQuay.say('radio.s2', { ttl: 30 })`);
   av = await voice();
   const before = `${av.speaking}, then ${av.queue.join(' ')}`;
   await click('#pause .ann[data-a="intro"]');
   av = await voice();
-  ok(before === 'clear, then reload radio.s2' && av.speaking === 'radio.s2' && av.queue.length === 0, 'Intro only, set in a pause: the announcer stops and the radio goes on', `${before} -> ${av.speaking}, then ${av.queue.join(' ')}`);
+  ok(before === 'clear, then reload.1 radio.s2' && av.speaking === 'radio.s2' && av.queue.length === 0, 'Intro only, set in a pause: the announcer stops and the radio goes on', `${before} -> ${av.speaking}, then ${av.queue.join(' ')}`);
   await click('#pause .ann[data-a="full"]');
   ok((await pressed()) === 'full full' && (await run(`localStorage.getItem('sodium-quay.announcer')`)) === 'full', 'Full again');
+  // a call with variants says one of them, and waits in the queue once however often it is asked for
+  await run(`sodiumQuay.say('clear', { cut: true, ttl: 30 }); sodiumQuay.say('holdfire', { ttl: 30 }); sodiumQuay.say('holdfire', { ttl: 30 })`);
+  av = await voice();
+  ok(av.speaking === 'clear' && av.queue.length === 1 && /^holdfire\.\d$/.test(av.queue[0]), 'a dock worker hit: one of its lines, queued once', `${av.speaking}, then ${av.queue.join(' ')}`);
+  await run('sodiumQuay.hush()');
   await click('#quit2'); await sleep(.3);
 
   // ---- a cut line takes the radio's static with it, and its caption goes at once
@@ -206,12 +211,12 @@ try {
         return spawnSync(cli, ['-m', model, '-f', f16, '-nt', '-np']).stdout.toString().replace(/\s+/g, ' ').trim();
       };
       // each condition: the line alone through its effects, then over combat music at full intensity and held carbine fire
-      const ids = ['title', 'stage.1', 'reload', 'med', 'heat', 'warning', 'holdfire', 'combo.4', 'combo.5', 'clear', 'over', 'radio.s1', 'radio.boss', 'raid.see.2', 'raid.nade', 'heavy.see.1', 'w1.see.1', 'w2.see.2'];
+      const ids = ['title', 'stage.1', 'reload.1', 'med', 'heat', 'warning', 'holdfire.2', 'combo.4.1', 'combo.5.2', 'clear', 'over', 'radio.s1', 'radio.boss', 'raid.see.2', 'raid.nade', 'heavy.see.1', 'w1.see.1', 'w2.see.2'];
       for (const mix of [false, true]) {
         let heardRight = 0;
         if (mix) { await music('combat', 2); await run(shots('auto', 95)); } else await music(null, 0);
         for (const id of ids) {
-          const who = lines[id].who, main = who === 'announcer' || who === 'radio';
+          const who = lines[id].who, main = who === 'announcer' || who === 'announcer2' || who === 'radio';
           const secs = .3 + await run(`sodiumQuay.seconds('${id}')`) + 1.3;   // the lead, the line, its echo
           await page.until('!sodiumQuay.sound().voice.speaking', 12);   // the line before has ended
           const rec = run(`sodiumQuay.record(${secs.toFixed(1)})`);

@@ -9,7 +9,9 @@
 #                                    direction in front of each. Without this line the speaker is Kokoro's.
 #   respell WORD SPELLING            how Drama 3 is given a word that is marked up with phonemes for Kokoro
 #   == NAME                          the lines of that speaker follow
-#   id: text                         a line. Numbered ids (raid.see.2) are variants the game picks between.
+#   id: text                         a line. Numbered ids (raid.see.2) are variants the game picks between,
+#                                    never the same twice running; the variants of one call may be of
+#                                    different speakers (combo.2.1 and combo.2.2).
 #   id: [direction] text             a direction of the line's own, for Drama 3, in place of the speaker's
 #
 # The clips are clean speech. The arcade sound (low sample rate, few bits, band-pass, drive, echo, radio static)
@@ -21,11 +23,19 @@
 # The gunboat's name, Motorslup, is Swedish (a motor sloop): it is said "motor-sloop", so it is written
 # [Motorslup](/mˈOtəɹslˌup/), and Drama 3 is given "Motorsloop". The captions show the name as it is spelled.
 # Keep lines short. A bark is one or two words; only the radio speaks in sentences.
+#
+# Two announcers (André, 2026-12-21: "vary the announcer voicing a bit", a woman's voice to react when a dock worker
+# is hit, and "separate voicing for events that happen in-game, like picking up power-ups"). The announcer, the
+# man, has the game's big calls: its name, the difficulty, the stages, the gunboat's warning, the end of a stage
+# and of the game. The second announcer, a woman, calls what happens in play: power-ups, reload, low health, the
+# gunboat's jam, a dock worker hit. They share the praise for a combo: each step has one line of each, and the
+# game takes them in turn. Both are "the announcer" for the "Intro only" setting.
 
 # Kokoro's announcer is half am_onyx, the deepest voice, and half am_adam, the clearest: am_onyx alone was heard
 # wrong by whisper on 7 short lines of 12, am_adam alone sounded like plain text-to-speech and not like an
 # announcer. Its radio is a blend too: af_heart, Kokoro's default voice, was too easy to recognise.
 voice announcer am_onyx*0.5+am_adam*0.5 0.88 us   # the arcade announcer: deep, slow, short and loud
+voice announcer2 af_bella*0.5+af_nova*0.5 1.0 us   # the second announcer, a woman: what happens in play
 voice raider    am_fenrir 1.15 us   # the Breakwater crew
 voice heavy     bm_lewis  1.0  gb   # the armoured raiders: a lower voice
 voice worker    am_puck   1.1  us   # dock workers
@@ -36,6 +46,7 @@ voice radio     af_kore*0.5+bf_emma*0.5 1.05 us   # port control, on the inspect
 # designed from the description in DESIGN in tools/talk_drama.py; the pick among the candidates is in
 # talk/refs/picks.json.
 drama announcer: [deep, firm and commanding, with weight]
+drama announcer2: [crisp, confident, punchy]
 drama radio: [low and steady, clipped, firm]
 drama raider: [shouting]
 drama heavy: [low, menacing growl]
@@ -52,26 +63,37 @@ diff.2: Harbor master.
 stage.1: Stage one. [Quay](/kwˈA/) seven.
 stage.2: Stage two. Shed C.
 stage.3: Final stage. Pier end.
-reload: Reload!
+warning: Warning!
+combo.2.1: Good shot!
+combo.3.1: Sharp!
+combo.4.1: Bullseye!
+combo.5.1: Ice cold!
+clear: Stage clear!
+untouched: Untouched!
+win: Port secured!
+over: [grim, slow and low] Shift over.
+
+== announcer2
+reload.1: Reload!
+reload.2: Empty!
 # The med kit and the heat sight are called by other words: through the effects whisper heard "Med kit!" as
-# "Men kiss" and "Heat sight!" as "We need sight" in this voice, and these two as written.
+# "Men kiss" and "Heat sight!" as "We need sight" in the first announcer's voice, and these two as written.
 med: First aid!
 heat: Heat vision!
 auto: Carbine!
 scatter: Deck sweeper!
 pistol: Sidearm.
-warning: Warning!
 danger: Danger!
-holdfire: Hold your fire!
 jam: Jammed!
-combo.2: Good shot!
-combo.3: Sharp!
-combo.4: Bullseye!
-combo.5: Ice cold!
-clear: Stage clear!
-untouched: Untouched!
-win: Port secured!
-over: [grim, slow and low] Shift over.
+# a dock worker hit
+holdfire.1: [sharp, stern] Hold your fire!
+holdfire.2: [sharp, stern] That's a worker!
+holdfire.3: [sharp, stern] Wrong target!
+holdfire.4: [sharp, stern] Watch your aim!
+combo.2.2: Nice shot!
+combo.3.2: On target!
+combo.4.2: Sharpshooter!
+combo.5.2: [thrilled] Unstoppable!
 
 == raider
 raid.see.1: There!

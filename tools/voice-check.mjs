@@ -35,7 +35,7 @@ try {
   const by = {};
   for (const [id, l] of Object.entries(lines)) {
     if (opt('--only') && l.who !== opt('--only')) continue;
-    const main = l.who === 'announcer' || l.who === 'radio', secs = (.3 + await page.run(`sodiumQuay.seconds('${id}')`) + 1.3).toFixed(1);   // the lead, the line, its echo
+    const main = l.who === 'announcer' || l.who === 'announcer2' || l.who === 'radio', secs = (.3 + await page.run(`sodiumQuay.seconds('${id}')`) + 1.3).toFixed(1);   // the lead, the line, its echo
     await page.until('!sodiumQuay.sound().voice.speaking', 15); await sleep(.25);
     const lv = page.run(`sodiumQuay.levels(${secs})`), rec = page.run(`sodiumQuay.record(${secs})`);
     await sleep(.3);

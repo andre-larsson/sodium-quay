@@ -40,5 +40,12 @@
   "why": "its clones say their words and stay closest to it, by measurement and not by ear",
   "description": "a young woman who works the cranes, caught in the gunfight, frightened and breathless, her voice high and shaking",
   "line": "[frightened, pleading] Don't shoot! Please, I work here! [desperate] I'm only the crane operator! [relieved] Oh, thank you. Thank you!"
+ },
+ "announcer2": {
+  "seed": 5,
+  "style": "caller",
+  "why": "its clones say their words and stay closest to it, by measurement and not by ear",
+  "description": "the second announcer of an arcade game: a woman in her thirties with a clear, bright, confident voice, like a sports commentator. She calls each event short, sharp and punchy, with energy, and she never screams or squeals",
+  "line": "[crisp, confident] Reload! First aid! Carbine! [sharp, stern] Hold your fire! That's a worker! [bright, impressed] Nice shot! Unstoppable!"
  }
 }

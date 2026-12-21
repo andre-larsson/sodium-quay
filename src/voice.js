@@ -8,18 +8,25 @@ import { AU, onAudio, place, strip, nz, tn } from './audio.js';
    each clip is crushed once after decoding, to a low sample rate and few bits as on an old sound board,
    and played through a band-pass, a drive and an echo. The radio also gets static and a squelch.
 
-   say(id)      the announcer and the radio: one at a time, in a short queue, over ducked music
+   say(id)      the two announcers and the radio: one at a time, in a short queue, over ducked music
    bark(id, p)  raiders and dock workers: from their place in the scene, dropped when someone is already talking */
 
 /* rate, bits: what the clip is crushed to.  hp, lp: the band it plays in.  peak: a boost at [Hz, dB].
    low: a shelf boost below [Hz, dB], for a bigger chest.
-   drive: how hard it is pushed into the clipper.  echo: level of the slapback.  rev: reverb send.
+   drive: how hard it is pushed into the clipper.  echo: level of the slapback, slap: its delay (95 ms).  rev: reverb send.
    vary: random change in speed per line.  speed: playback speed, which lowers or raises the voice.
    duck: what the music is turned down to while it speaks.  radio: static and a squelch round the line. */
 /* Set for the Drama 3 voices (2026-12-21). Their shouted barks come out of the drive about 3 dB louder than Kokoro's
    spoken ones did, so the barks' gains are lower than they were; with ?voices=kokoro the barks are that much quieter. */
 const PROFILE = {
   announcer: { rate: 11025, bits: 8, hp: 80, low: [220, 4], lp: 5200, peak: [2400, 5], drive: 2.4, gain: .95, echo: .3, rev: .2, speed: .95, duck: .4 },
+  /* The second announcer (2026-12-21). Crushed to 11025 Hz as he is, she lost the first sound of her words ("First aid!"
+     was "Birthday!" to whisper's small model, "Sidearm." "Thidarm!"): a woman's S, F and H lie higher than a man's. And
+     his slapback, at any delay from 50 to 200 ms and even at half its level, made her "First aid!" "First day!" or
+     "Birthday!" in the mix: she speaks faster than he does. So she is crushed to 16000 Hz and plays dry, close where he
+     booms in the hall. Through these effects the small model hears 16 of her 17 lines; at first it heard 8. Her loudest
+     second is about 1.4 dB under his, which with her voice in the ear's best band sounds as loud. */
+  announcer2: { rate: 16000, bits: 8, hp: 150, lp: 7000, peak: [3000, 4], drive: 2.6, gain: 1.1, rev: .2, duck: .4 },
   raider: { rate: 9000, bits: 7, hp: 260, lp: 3800, peak: [1800, 4], drive: 2.8, gain: .55, rev: .5, vary: .07 },
   heavy: { rate: 8000, bits: 6, hp: 200, lp: 3000, peak: [1200, 4], drive: 3.6, gain: .78, rev: .5, speed: .93, vary: .03 },
   worker: { rate: 9000, bits: 7, hp: 350, lp: 4000, peak: [2000, 3], drive: 1.8, gain: .58, rev: .45, vary: .05 },
@@ -129,7 +136,7 @@ function play(id, s) {
   if (P.echo) {
     // slapback: one clear repeat and a fainter one, as in a hall of arcade cabinets
     const dl = c.createDelay(.5), fb = c.createGain(), wet = c.createGain();
-    dl.delayTime.value = .095; fb.gain.value = .28; wet.gain.value = P.echo;
+    dl.delayTime.value = P.slap || .095; fb.gain.value = .28; wet.gain.value = P.echo;
     lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(AU.vox);
   }
   if (P.radio) {
@@ -155,13 +162,15 @@ const queue = [], said = {};
 let cur = null, capTimer = 0;
 
 /* How much the announcer says: 'full', every call, or 'intro', only the game's name and the stage's name as a
-   stage starts (André, 2026-12-21: the Drama 3 announcer is "a bit too much"; he asked for this setting). The
-   radio, the raiders and the dock workers are not the announcer's and always speak. Saved in the browser. */
+   stage starts (André, 2026-12-21: the Drama 3 announcer is "a bit too much"; he asked for this setting). It holds
+   for both announcers. The radio, the raiders and the dock workers are not the announcer's and always speak.
+   Saved in the browser. */
 const ANN_KEY = 'sodium-quay.announcer';
 let announcer = 'full';
 try { if (localStorage.getItem(ANN_KEY) === 'intro') announcer = 'intro'; } catch { /* storage may be unavailable */ }
 const INTRO = /^(title|stage\.\d+)$/;
-const allowed = id => announcer === 'full' || !LINES[id] || LINES[id].who !== 'announcer' || INTRO.test(id);
+const announcers = who => who === 'announcer' || who === 'announcer2';
+const allowed = id => announcer === 'full' || !LINES[id] || !announcers(LINES[id].who) || INTRO.test(id);
 export const announcerMode = () => announcer;
 export function setAnnouncer(mode) {
   announcer = mode === 'intro' ? 'intro' : 'full';
@@ -192,7 +201,7 @@ function pump() {
     if (!buf[e.id]) return;   // still loading: wait for it, up to its time limit
     queue.shift();
     const P = PROFILE[LINES[e.id].who], p = play(e.id), me = cur = { id: e.id, stop: p.stop };
-    said[e.id] = c.currentTime;
+    said[e.key] = c.currentTime;
     AU.duck.gain.setTargetAtTime(P.duck || 1, c.currentTime, .04);
     if (P.radio) caption(LINES[e.id].text);
     p.src.onended = () => {
@@ -205,15 +214,19 @@ function pump() {
   }
 }
 
-/* Say a line. o.cut: stop what is being said and forget what is waiting. o.ttl: seconds the line may wait for its
-   turn before it is dropped as stale (2.5). o.gap: not again within this many seconds of the last time it was said. */
-export function say(id, o = {}) {
-  const c = AU.ctx; if (!c || !LINES[id] || !allowed(id)) return;   // before the cut: a call nobody hears cuts nothing off
+/* Say a line. A call that has numbered variants, and no line of its own, says one of them: say('holdfire') is
+   holdfire.1, holdfire.2... picked by pick(). The gap and the check for a call already waiting go by the call.
+   o.cut: stop what is being said and forget what is waiting. o.ttl: seconds the line may wait for its turn before
+   it is dropped as stale (2.5). o.gap: not again within this many seconds of the last time it was said. */
+export function say(key, o = {}) {
+  const c = AU.ctx; if (!c) return;
   const t = c.currentTime;
-  if (o.gap && said[id] != null && t - said[id] < o.gap) return;
+  if (o.gap && said[key] != null && t - said[key] < o.gap) return;
+  if (queue.some(e => e.key === key) && !o.cut) return;
+  const id = LINES[key] ? key : pick(key);
+  if (!LINES[id] || !allowed(id)) return;   // before the cut: a call nobody hears cuts nothing off
   if (o.cut) hushMain();
-  if (queue.some(e => e.id === id)) return;
-  queue.push({ id, until: t + (o.ttl == null ? 2.5 : o.ttl) });
+  queue.push({ key, id, until: t + (o.ttl == null ? 2.5 : o.ttl) });
   pump();
 }
 
@@ -248,7 +261,7 @@ export function audition(name, who = 'announcer') {
     .then(b => {
       voiceHush();
       LINES['~audition'] = { who, text: name }; buf['~audition'] = crush(c, b, PROFILE[who].rate, PROFILE[who].bits);
-      queue.push({ id: '~audition', until: c.currentTime + 5 }); pump();
+      queue.push({ key: '~audition', id: '~audition', until: c.currentTime + 5 }); pump();
       return true;
     });
 }

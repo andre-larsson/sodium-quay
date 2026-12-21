@@ -14,9 +14,9 @@ Play it at https://a403.space/sodium-quay/
 | Pause | P or Esc |
 | Menus | Click or tap; or the arrow keys, then Enter |
 | Sound on/off | M |
-| How much the announcer says | "Full" or "Intro only", on the title screen and the pause screen |
+| How much the announcers say | "Full" or "Intro only", on the title screen and the pause screen |
 
-Sound starts with your first click, tap or key press. With the announcer on "Intro only" he says the game's name and each stage's name and nothing else; the radio, the raiders and the dock workers speak as before. The choice is saved in the browser.
+Sound starts with your first click, tap or key press. The game has two announcers. He calls the game's name, the stages, the gunboat's warning and the end of a stage; she calls what happens in play: power-ups, reload, low health, a dock worker hit. They take turns to praise a combo. With the announcer on "Intro only" he says the game's name and each stage's name, and she says nothing; the radio, the raiders and the dock workers speak as before. The choice is saved in the browser.
 Raiders in red coats fire when the brackets close on them. Workers in lime vests cost 1000 points and one health if you hit them. Teal cases give a med kit, a weapon or a heat sight. The heat sight shows the port as a heat camera for 12 seconds: people glow, so raiders are easy to find in the fog. Dock workers glow too; their vest and hard hat stay dark. Yellow drums explode.
 
 The gunboat Motorslup waits at the end of the pier. Its hull is armoured, and its rockets can be shot down. The blue core on its cabin roof is behind shutters, which open while its gun winds up. Hit the core then: the gun jams, the boat stalls for about three seconds, and the open core takes five times the damage. The fight has three parts, marked on the boat's health bar. Each part is faster and has more rockets, and at the start of the second and the third, raiders climb onto the pier.
@@ -58,7 +58,7 @@ The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn abou
 | `src/flow.js` | Title, stage start, tally, game over, pause |
 | `src/input.js` | Pointer, keyboard and button handlers |
 | `src/audio.js` | Sound effects, and the mixer that effects, voices and music play through |
-| `src/voice.js` | Spoken lines: loading, the arcade effects for each speaker, the announcer's queue, barks |
+| `src/voice.js` | Spoken lines: loading, the arcade effects for each speaker, the announcers' queue, barks |
 | `src/music.js` | The soundtrack: tells the musicbox player which cue and intensity the game is in |
 | `music/sodium-quay.scrim` | The score |
 | `talk/script.txt` | Every spoken line, and who says it |
@@ -72,7 +72,7 @@ The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn abou
 
 Sound effects are synthesized in `src/audio.js`. Each one is a few noise bursts and tones, placed left or right by where its source is on screen, with a shared reverb.
 
-**Voices.** Four kinds of speaker: an arcade announcer, the raiders, the dock workers, and port control on the radio. `talk/script.txt` holds every line, and says who voices each speaker. The clips in `public/talk/` are clean speech.
+**Voices.** Five kinds of speaker: two arcade announcers (a man, and a woman for what happens in play), the raiders, the dock workers, and port control on the radio. `talk/script.txt` holds every line, and says who voices each speaker. A call can have numbered variants (`holdfire.1`, `holdfire.2`...): `say('holdfire')` picks one, never the same twice running. The clips in `public/talk/` are clean speech.
 
 A speaker with a `drama` line in the script is voiced by [Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3), run locally (it needs a 24 GB GPU and about 36 GB of free memory). Drama 3 has no fixed voices. It designs one from a written description, and it clones a voice, with its delivery, from a clip. So each speaker has a reference clip in `talk/refs/`, and every line is cloned from it with a direction such as `[low, menacing growl]` in front:
 
@@ -107,7 +107,7 @@ npx -y github:andre-larsson/musicbox link music/sodium-quay.scrim    # a link th
 
 **Checking.** `npm run check:sound` plays the game in a headless Chrome. It checks that every voice line loads, that the music follows the game, and that pause holds the sound. It prints the level of each bus. With `-- --hear` it also records voices over combat music and gunfire, and has whisper.cpp transcribe the recordings. It cannot tell whether anything sounds good. `npm run check:voices` plays every line alone through its effects, prints how loud it comes out, and has whisper.cpp transcribe it (`-- --voices kokoro` for Kokoro's set). `npm run check:music` has a bot play for a few minutes and counts how often the cue and the intensity change, against how often the game asks for a change.
 
-With `?debug=1`, `sodiumQuay.say('reload')`, `sodiumQuay.bark('raid.see.1')`, `sodiumQuay.sfx.boom()` and `sodiumQuay.music('boss', 2)` play single sounds from the console. On the dev server, `sodiumQuay.audition('announcer.michael')` plays a clip from `talk/audition/` through the announcer's effects, and `sodiumQuay.audition('radio.kore', 'radio')` through the radio's. `sodiumQuay.audition('drama/announcer.s2')` does the same for a Drama 3 candidate.
+With `?debug=1`, `sodiumQuay.say('reload')` (or `'reload.2'` for one variant), `sodiumQuay.bark('raid.see.1')`, `sodiumQuay.sfx.boom()` and `sodiumQuay.music('boss', 2)` play single sounds from the console. On the dev server, `sodiumQuay.audition('announcer.michael')` plays a clip from `talk/audition/` through the announcer's effects, and `sodiumQuay.audition('radio.kore', 'radio')` through the radio's. `sodiumQuay.audition('drama/announcer.s2')` does the same for a Drama 3 candidate.
 
 Credits for the music player and the voices are in `public/NOTICE.txt`.
 
