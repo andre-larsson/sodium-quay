@@ -18,6 +18,8 @@
 # every Quay is written [Quay](/kwˈA/), and Drama 3 is given "Kway". André remarked that it sounded like "key",
 # the dictionary's way (2026-12-21); "kway" is Claude's reading of what he wants.
 # tools/talk.py --audition renders the name all three ways with Kokoro (key, kway, kay).
+# The gunboat's name, Motorslup, is Swedish (a motor sloop): it is said "motor-sloop", so it is written
+# [Motorslup](/mˈOtəɹslˌup/), and Drama 3 is given "Motorsloop". The captions show the name as it is spelled.
 # Keep lines short. A bark is one or two words; only the radio speaks in sentences.
 
 # Kokoro's announcer is half am_onyx, the deepest voice, and half am_adam, the clearest: am_onyx alone was heard
@@ -40,6 +42,7 @@ drama heavy: [low, menacing growl]
 drama worker: [terrified, pleading]
 drama worker2: [frightened, pleading]
 respell quay kway
+respell motorslup motorsloop
 
 == announcer
 title: Sodium [Quay](/kwˈA/)!
@@ -98,8 +101,9 @@ w2.safe: [relieved, out of breath] Thank you!
 radio.s1: Inspector, the Breakwater crew is inside the fence. Clear [quay](/kwˈA/) seven.
 radio.s2: They've moved into shed C. Dock workers are still in there. Check your targets.
 radio.s3: Last stop, berth three. Don't let them reach the freighter.
-radio.boss: [urgent] Gunboat off the pier! That's the Skarv. Hit the blue core to jam its gun.
+radio.boss: [urgent] Gunboat off the pier! That's the [Motorslup](/mˈOtəɹslˌup/). When its gun charges, hit the blue core.
+radio.crew: [urgent] Raiders climbing onto the pier! Watch the edge.
 radio.half: [urgent] She's taking on water. Keep firing!
-radio.sunk: [relieved, warm] Skarv is going down. Good work, inspector.
+radio.sunk: [relieved, warm] The [Motorslup](/mˈOtəɹslˌup/) is going down. Good work, inspector.
 radio.over: [worried, calling out] Inspector? Inspector, respond!
 radio.win: [calm, proud] Port control to all units. The [quay](/kwˈA/) is ours. Go home, inspector.

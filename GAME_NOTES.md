@@ -2,6 +2,39 @@
 
 Working notes for the next session. Not documentation: the README has that.
 
+## The gunboat: Motorslup, and a fight in three parts (built 2026-12-21)
+
+André: "can you make the final boss a bit harder, more involved. also rename the boss boat to Motorslup". Nobody has played the result; a bot has (see below).
+
+**The name.** The gunboat was Skarv. It is now Motorslup: on the health bar ("Gunboat Motorslup"), the banners, and the radio's two lines. Claude's reading: Motorslup is the boat's name, and "Gunboat" stays as what it is. The voices say "motor-sloop": the Swedish word, as an English speaker would say it (`[Motorslup](/mˈOtəɹslˌup/)` for Kokoro, `respell motorslup motorsloop` for Drama 3). The captions show "Motorslup". If André wants "slup" to rhyme with "cup", or wants the label to be only "Motorslup", those are small changes; the three radio lines would be rendered again.
+
+**The old fight** took about 10 seconds with the pistol and 5 with the carbine: the boat had 40 health on Inspector and every hit on the hull took 1.
+
+**The new fight** (`src/boss.js`; the numbers are `PARTS`, `STALL` and `CORE` there, and `boss` in `DIFF` in `src/state.js`):
+
+- Health 105 / 160 / 195 (Deckhand / Inspector / Harbor master). A hit on the hull takes 1.
+- The blue core is behind shutters. They open while the gun winds up. A hit on the core then jams the gun, as before, and now also stalls the boat for 3.2 seconds: it stops, it holds its fire, and the core stays open. A hit on the open core takes 5. Before, the core took 3 at any time.
+- Three parts, by health: above two thirds, above one third, the rest. The bar has a mark at each. Speed, rockets in a volley (1, 2, 3; a volley fans out) and the time between gun bursts change with the part. The boat smokes in the second part, and burns and lists in the third.
+- Raiders come onto the pier as the second and the third part start (`crew` in the last rail node, `src/stages.js`): two grunts over the pier's edge, then a grunt 4 m from the camera and a heavy who runs in from the pier's end. Yellow ladder tops mark the three places at the edge. When the boat sinks, the raiders still up leave.
+- A stall ends when the next part starts, so one stall cannot take the boat through two parts.
+- Radio: a new line as the second part starts ("Raiders climbing onto the pier! Watch the edge."); "She's taking on water" moved from half health to the start of the third part. The opening line now says when to hit the core.
+
+**Measured with bots** (headless Chrome, pistol, full health at the start, 3 fights each). The "average" bot fires 3 shots a second, hits 75% of them and the open core 45% of the time; the "good" bot 4.5 a second, 90% and 75%; the "weak" bot 2.2 a second, 60% and 25%.
+
+| | Deckhand | Inspector | Harbor master |
+|---|---|---|---|
+| weak | wins 1 fight of 2 (66 s, loses 4 of 8 health) | dies, with the boat at 18% to 63% | dies, with the boat at 37% to 43% |
+| average | wins in 39 to 44 s, loses 1 or 2 | wins in 49 to 64 s, loses 1 to 4 of 6 | wins 1 fight of 3 (64 s, loses 4 of 5); in the others the boat is at 5% and 9% |
+| good | wins in 21 to 22 s, loses 0 | wins in 28 to 34 s, loses 0 or 1 | wins in 31 to 36 s, loses 0 |
+
+Deckhand was measured with 2 fights each. With a full carbine, held, the average bot wins on Inspector in 18 to 26 s. The bots do not shoot supply cases, so the med kit at the boat (below) is not in these figures. A bot knows at once what is on screen, so a person will do worse than the bot of the same aim. The bot scripts were in the session's scratch folder and are not kept; `sodiumQuay.boss()`, `sodiumQuay.weapon(k)` and `k` in `sodiumQuay.targets()` were added for them and stay.
+
+**For André to judge:** is this "a bit" harder, or too much? The quick levers: `boss` in `DIFF` (health), `CORE` and `STALL`, `wind` in `PARTS` (how long the core is open before the gun fires), and the `crew` lists. A player who dies at the boat starts the pier again. A med kit (+2 health) is now on the pier in view at the boat; it can also be shot from the stop before.
+
+**Voices.** `radio.boss`, `radio.sunk` and the new `radio.crew` were rendered with Drama 3 (4 takes each; whisper's large model hears 3, 4 and 4 of them word for word) and with Kokoro. Through the radio's effects whisper's small model hears "motor swoop" for the name in both lines, and hears `radio.crew` right; the name is in the caption. `tools/talk_drama.py` now treats only a kw word (Quay) as a respelled word that must be heard a certain way; "it's" for "its" passes. `npm run check:sound` passes.
+
+Checked on 2026-12-21 in headless Chrome: `sodiumQuay.check()` returns `[]` at 16:9, 667:375 and 21:9 (it now covers the crew); the walk from the stop before reaches the boat; the stage clears with raiders still up; screenshots at 1280×720 and 667×375. Not checked: by hand, on a phone (the core is about 20 pixels wide at 375 pixels of height), and how the fight feels.
+
 ## Menu: the quayside sign (built 2026-12-21)
 
 André chose the mockup "Yard Slab" from a gallery of generated menu mockups and asked for a new menu based on it. The image is `assets-src/mockups/menu-yard-slab.png`; the rest of the gallery was in `/tmp` and is not kept. `assets-src/mockups/menu-concepts.html` is an earlier set of three coded concepts, not used.

@@ -47,7 +47,8 @@ kbd{font:inherit;font-size:.7rem;border:1px solid currentColor;padding:0 4px;opa
 #ammo i.off{background:rgba(142,163,174,.28)}
 .hud-br{bottom:16px;right:20px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
 #boss{top:18px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;width:min(40vw,420px)}
-#boss .bar{width:100%;height:10px;border:1px solid var(--signal);padding:1px}
+#boss .bar{position:relative;width:100%;height:10px;border:1px solid var(--signal);padding:1px}
+#boss .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.33% - 1px),var(--night) 0 calc(33.33% + 1px),transparent 0 calc(66.67% - 1px),var(--night) 0 calc(66.67% + 1px),transparent 0)}
 #boss .bar i{display:block;height:100%;width:100%;background:var(--signal);transition:width .15s}
 #heat{bottom:20px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;width:min(30vw,300px)}
 #heat .lbl{color:var(--amber);text-shadow:0 1px 0 rgba(0,0,0,.8)}

@@ -16,6 +16,8 @@ import { container, stack, backStack, crate, barrier, drum, supply, lampHead, la
      wait  seconds to stand here when there is no wave
      w     the wave: spawn specs, see figures.js. The walk goes on when every raider is down.
      boss  1 = the gunboat appears here
+     crew  with boss: two lists of spawn specs, the raiders that come onto the pier as the gunboat's health
+           falls below two thirds and below one third (boss.js)
 
    Axes: x is right, z is toward the player, so the walk mostly heads toward negative z.
    After changing a layout, load the page with ?debug=1 and run sodiumQuay.check() in the console:
@@ -98,6 +100,10 @@ function buildPier() {
   box(16, 3, 96, 0x343e43, 1, -3, -38, { map: tiled(groundTex, 4, 24) });
   box(.25, .02, 96, 0x8a6a2a, -6.6, .005, -38, { solid: false });
   for (let z = 6; z > -86; z -= 8) box(.5, .5, .5, 0x14191c, -6.3, 0, z);
+  // ladder tops at the sea side, where the gunboat's raiders climb up (the crew of the last rail node)
+  for (const z of [-56.6, -60.5, -68.5]) for (const s of [-.34, .34]) {
+    box(.07, .95, .07, 0xf2c230, -6.85, 0, z + s, { solid: false }); box(.5, .07, .07, 0xf2c230, -7.06, .9, z + s, { solid: false });
+  }
   for (let i = 0; i < 40; i++) box(2 + R() * 4, .16, 2 + R() * 4, 0x9db4bd, -10 - R() * 70, -1.24, 10 - R() * 130, { solid: false, ry: R() * 3 });
   for (let i = 0; i < 14; i++) box(1 + R() * 2, .1, 1 + R() * 3, 0x93a7b0, -5 + R() * 13, 0, -R() * 84, { solid: false });
   // the freighter: deck at y = 6.5, raiders stand behind its low bulwark
@@ -125,6 +131,7 @@ function buildPier() {
   glow(-70, 2.5, -120, 0x35ff9a, 3); glow(-45, 2.5, -150, 0xff4a3a, 3);
   drum(3.9, -28.2); drum(4.6, -28.9);
   supply(-3.2, -21.5, 'scatter'); supply(-3.2, -33, 'med'); supply(1.5, -47, 'auto'); supply(-4.8, -60.5, 'thermal');
+  supply(-5.3, -57.9, 'med');   // in view at the gunboat, between the places its raiders come up
 }
 
 /* env: [sky and fog colour, fog density, sky light, moon light, snow] */
@@ -156,7 +163,10 @@ export const STAGES = [
     { p: [0, -14], l: [1.5, 2.6, -34], w: [{ k: 'thrower', p: [-3.4, 0, -30.5], from: [-6.45, 0, -31.3] }, { p: [10.75, 6.5, -30], drop: 1.25, d: .5 }, { p: [10.75, 6.5, -38], drop: 1.25, d: 2 }, { k: 'worker', p: [-1.6, 0, -27], c: 'bar', d: 1 }, { p: [2.6, 0, -30], c: 'bar', d: 1 }] },
     { p: [0, -28], l: [2, 2.6, -50], w: [{ p: [4.1, 4, -47], roof: 1 }, { p: [4.1, 4, -53], roof: 1, d: 1.5 }, { k: 'heavy', p: [-2, 0, -40], from: [-5, 0, -38.3], d: .5 }, { k: 'thrower', p: [10.75, 6.5, -46], drop: 1.25, d: 2.5 }] },
     { p: [-1, -42], l: [0, 2.4, -62], w: [{ p: [-3, 0, -52], c: 'crate' }, { p: [1, 0, -56], c: 'crate', d: .7 }, { k: 'heavy', p: [2.5, 0, -59.5], from: [4.5, 0, -57.6], d: 1.5 }, { p: [10.2, 10.25, -65], from: [10.4, 10.25, -71], d: 1 }, { k: 'worker', p: [-4, 0, -48], c: 'bar', d: .5 }] },
-    { p: [-2, -56], l: [-22, 1.2, -72], t: 2.6, boss: 1 }
+    { p: [-2, -56], l: [-22, 1.2, -72], t: 2.6, boss: 1, crew: [
+      [{ p: [-6.3, 0, -68.5], roof: 1, d: .4 }, { p: [-6.3, 0, -60.5], roof: 1, d: 1.8 }],
+      [{ p: [-6.3, 0, -56.6], roof: 1, d: .4 }, { k: 'heavy', p: [-5, 0, -70.5], from: [-2.5, 0, -85], d: .8 }]
+    ] }
   ] }
 ];
 

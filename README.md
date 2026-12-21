@@ -1,6 +1,6 @@
 # Sodium Quay
 
-An on-rails light-gun shooter for the browser. The camera walks through a frozen container port at night. You aim, shoot the raiders, and spare the dock workers. There are three stages; the last one ends with a gunboat.
+An on-rails light-gun shooter for the browser. The camera walks through a frozen container port at night. You aim, shoot the raiders, and spare the dock workers. There are three stages; the last one ends with a fight against the gunboat Motorslup.
 
 Play it at https://a403.space/sodium-quay/
 
@@ -18,6 +18,8 @@ Play it at https://a403.space/sodium-quay/
 
 Sound starts with your first click, tap or key press. With the announcer on "Intro only" he says the game's name and each stage's name and nothing else; the radio, the raiders and the dock workers speak as before. The choice is saved in the browser.
 Raiders in red coats fire when the brackets close on them. Workers in lime vests cost 1000 points and one health if you hit them. Teal cases give a med kit, a weapon or a heat sight. The heat sight shows the port as a heat camera for 12 seconds: people glow, so raiders are easy to find in the fog. Dock workers glow too; their vest and hard hat stay dark. Yellow drums explode.
+
+The gunboat Motorslup waits at the end of the pier. Its hull is armoured, and its rockets can be shot down. The blue core on its cabin roof is behind shutters, which open while its gun winds up. Hit the core then: the gun jams, the boat stalls for about three seconds, and the open core takes five times the damage. The fight has three parts, marked on the boat's health bar. Each part is faster and has more rockets, and at the start of the second and the third, raiders climb onto the pier.
 
 ## Commands
 
@@ -46,7 +48,7 @@ The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn abou
 | `src/stages.js` | The three stages: scenery builders and the rail (camera stops and waves) |
 | `src/rail.js` | The camera walk and wave timing |
 | `src/figures.js` | Raiders and dock workers: models and behaviour |
-| `src/boss.js` | The gunboat |
+| `src/boss.js` | The gunboat Motorslup and its fight |
 | `src/combat.js` | Shooting, reloading, damage, score, explosions, projectiles |
 | `src/props.js` | Containers, cover, drums, supply cases, lamps, glass |
 | `src/world.js` | Building blocks (`box`, `part`, `glow`) and the entity list |
@@ -119,4 +121,4 @@ After a change, open the page with `?debug=1` and run this in the browser consol
 sodiumQuay.check()
 ```
 
-It returns a list of targets that are hidden or off screen from where the camera stops, and of places where the walk passes through scenery. An empty list means the layout is sound. `sodiumQuay.go(stage, node)` starts a game at a given camera stop.
+It returns a list of targets that are hidden or off screen from where the camera stops, and of places where the walk passes through scenery. An empty list means the layout is sound. `sodiumQuay.go(stage, node)` starts a game at a given camera stop. The check also covers the raiders that come onto the pier during the gunboat's fight (`crew` in the last rail node). `sodiumQuay.go(2, sodiumQuay.bossNode(2))` starts at the gunboat, and `sodiumQuay.boss()` gives its health and the part of the fight.

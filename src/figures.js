@@ -130,6 +130,13 @@ export function figGone(e, safe) {
   entRemove(e);
 }
 
+/* A raider gives up: one that can duck goes down behind its cover and is gone; another is gone at once. */
+export function figLeave(e) {
+  if (!e.alive || !e.hostile || e.state === 'dying') return;
+  if (e.mesh && e.canDuck) { e.state = 'duck'; e.leaving = true; e.t = 0; e.tele = 0; }
+  else figGone(e);
+}
+
 export function figKill(e, head, silent) {
   if (e.state === 'dying' || e.state === 'wait') return;
   const hp = headPos(e);

@@ -21,7 +21,7 @@ if (!existsSync(cli) || !existsSync(model)) { console.error(`needs whisper.cpp a
 const dir = opt('--keep') ? (mkdirSync(opt('--keep'), { recursive: true }), opt('--keep')) : mkdtempSync(join(tmpdir(), 'sodium-quay-voices-'));
 const sleep = s => new Promise(r => setTimeout(r, s * 1000));
 // words that sound the same; "kway" however whisper spells it
-const same = { pier: 'peer', sight: 'site', berth: 'birth', c: 'sea', see: 'sea', ours: 'hours', skarv: 'scarf', scarv: 'scarf', scarve: 'scarf', breakwater: 'brakewater', 1: 'one', 2: 'two', 3: 'three', 7: 'seven' };
+const same = { pier: 'peer', sight: 'site', berth: 'birth', c: 'sea', see: 'sea', ours: 'hours', motorslup: 'motorsloop', sloup: 'sloop', "it's": 'its', breakwater: 'brakewater', 1: 'one', 2: 'two', 3: 'three', 7: 'seven' };
 const norm = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean).map(w => same[w] || (/^(kw|qu|qw)[aeiy]+$/.test(w) ? 'key' : w === 'quay' ? 'key' : w)).join('');
 
 const page = await open(base + '?debug=1' + (opt('--voices') ? '&voices=' + opt('--voices') : ''));

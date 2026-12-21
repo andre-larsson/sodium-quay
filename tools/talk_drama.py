@@ -109,21 +109,22 @@ def style(v, s):
 
 # ---- the checks -----------------------------------------------------------------
 # words that sound the same: whisper may write either, and may split or join a compound
-SAME = {'pier': 'peer', 'sight': 'site', 'berth': 'birth', 'c': 'sea', 'see': 'sea', 'ours': 'hours', 'skarv': 'scarf', 'scarve': 'scarf',
-        'scarves': 'scarf', 'scarv': 'scarf', 'breakwater': 'brakewater', 'harbour': 'harbor', '1': 'one', '2': 'two', '3': 'three', '7': 'seven',
+SAME = {'pier': 'peer', 'sight': 'site', 'berth': 'birth', 'c': 'sea', 'see': 'sea', 'ours': 'hours', 'motorslup': 'motorsloop',
+        'sloup': 'sloop', "it's": 'its', 'breakwater': 'brakewater', 'harbour': 'harbor', '1': 'one', '2': 'two', '3': 'three', '7': 'seven',
         'ok': 'okay', 'grenades': 'grenade', "i'm": 'im', 'theyve': "they've", 'youre': "you're"}
 KEY = {'key', 'keys', 'kee', 'ki', 'keith', 'q'}             # the dictionary's "quay": a fail
 KW = re.compile(r'^(kw|qu|qw|cw)[aeiy]')                      # "kway", "quay", "quai", "kwei", "quake"...
 
 
 def tokens(text, respelled=()):
-    """A line as whisper is expected to hear it. A respelled word becomes <kw>, and stays itself if heard as "key"."""
+    """A line as whisper is expected to hear it. With respelled words in the line, a word with a kw sound (Quay,
+    said "kway") becomes <kw>, and stays itself if heard as "key". Another respelled word (Motorslup) is in SAME."""
     out = []
     for w in re.findall(r"[a-z0-9']+", re.sub(r'\[[^\]]*\]|\([^)]*\)|\*[^*]*\*', ' ', text.lower()).replace('’', "'").replace('-', ' ')):
         w = w.strip("'")
         if not w:
             continue
-        if respelled and (w in respelled or (KW.match(w) and w not in ('quite', 'quick', 'quiet', 'question', 'queen'))):
+        if respelled and KW.match(w) and w not in ('quite', 'quick', 'quiet', 'question', 'queen'):
             out.append('<kw>')
         elif respelled and w in KEY:
             out.append('<key>')

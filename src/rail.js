@@ -38,7 +38,7 @@ export function railUpdate(dt) {
     rail.pos.lerpVectors(rail.fp, rail.tp, k); rail.look.lerpVectors(rail.fl, rail.tl, k);
     if (rail.t >= 1) {
       const n = rail.nodes[rail.i];
-      if (n.boss) spawnBoss();
+      if (n.boss) spawnBoss(n);
       rail.wave = n.w ? startWave(n) : null; rail.phase = 'hold'; rail.hold = 0;
     }
   } else if (rail.phase === 'hold') {

@@ -1,9 +1,9 @@
 import { V3 } from './three.js';
 
 export const DIFF = [
-  { n: 'Deckhand', aim: 1.4, hp: 8, boss: 32 },
-  { n: 'Inspector', aim: 1, hp: 6, boss: 40 },
-  { n: 'Harbor master', aim: .72, hp: 5, boss: 50 }
+  { n: 'Deckhand', aim: 1.4, hp: 8, boss: 105 },
+  { n: 'Inspector', aim: 1, hp: 6, boss: 160 },
+  { n: 'Harbor master', aim: .72, hp: 5, boss: 195 }
 ];
 
 export const WEAP = {

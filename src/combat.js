@@ -39,9 +39,11 @@ export function grant(item, pos) {
   addScore(100, pos, ''); game.hudDirty = true;
 }
 
-/* ---- thrown and fired things that fly at the player and can be shot down */
-export function launch(from, kind) {
+/* ---- thrown and fired things that fly at the player and can be shot down.
+   side: metres the flight bows out to one side of the straight line, so that the rockets of a volley fan out */
+export function launch(from, kind, side) {
   const g = new T.Group(); g.position.copy(from);
+  const dx = camera.position.x - from.x, dz = camera.position.z - from.z, bow = (side || 0) / (Math.hypot(dx, dz) || 1);
   part(g, .26, .26, .26, mat(kind === 'rocket' ? 0xdfe6e8 : 0x2e3a2c, { em: .5, heat: .9 }), 0, -.13, 0);
   const gl = glow(0, 0, 0, 0xff5a36, kind === 'rocket' ? 2.4 : 1.7, g);
   world.G.add(g); sfx.launch(kind, from);
@@ -51,7 +53,9 @@ export function launch(from, kind) {
     update(dt) {
       this.t += dt; const k = this.t / this.dur;
       tmpB.copy(camera.position); tmpB.y -= .25;
-      g.position.lerpVectors(this.a, tmpB, k); g.position.y += (kind === 'rocket' ? 1.2 : 3) * 4 * k * (1 - k);
+      const arc = 4 * k * (1 - k);
+      g.position.lerpVectors(this.a, tmpB, k); g.position.y += (kind === 'rocket' ? 1.2 : 3) * arc;
+      g.position.x += dz * bow * arc; g.position.z -= dx * bow * arc;
       g.rotation.x += dt * 9; gl.material.opacity = .6 + Math.sin(this.t * 30) * .4;
       if (kind === 'rocket' && Math.random() < .6) burst(g.position, 1, 'hot', 1, .1);
       this.tele = k > .35 ? k : 0;

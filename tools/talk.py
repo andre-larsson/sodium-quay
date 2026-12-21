@@ -213,7 +213,7 @@ def decode(path, sr=SR):
 
 # words that sound the same: whisper may write either, and so may split or join a compound (deck hand, medkit)
 SAME = {'kway': 'key', 'quay': 'key', 'pier': 'peer', 'sight': 'site', 'berth': 'birth', 'c': 'sea', 'see': 'sea', 'ours': 'hours',
-        'skarv': 'scarf', 'scarve': 'scarf', 'scarves': 'scarf', 'breakwater': 'brakewater',
+        'motorslup': 'motorsloop', 'sloup': 'sloop', "it's": 'its', 'breakwater': 'brakewater',
         '1': 'one', '2': 'two', '3': 'three', '7': 'seven'}
 
 

@@ -192,7 +192,7 @@ try {
     else {
       const dir = keepAt ? (mkdirSync(keepAt, { recursive: true }), keepAt) : mkdtempSync(join(tmpdir(), 'sodium-quay-hear-'));
       const lines = await run('Object.fromEntries(Object.entries(sodiumQuay.lines).map(([k, l]) => [k, l]))');
-      const same = { quay: 'key', pier: 'peer', sight: 'site', side: 'site', berth: 'birth', c: 'sea', see: 'sea', ours: 'hours', skarv: 'scarf', scarv: 'scarf', scarve: 'scarf', breakwater: 'brakewater', 1: 'one', 2: 'two', 3: 'three', 7: 'seven' };
+      const same = { quay: 'key', pier: 'peer', sight: 'site', side: 'site', berth: 'birth', c: 'sea', see: 'sea', ours: 'hours', motorslup: 'motorsloop', sloup: 'sloop', "it's": 'its', breakwater: 'brakewater', 1: 'one', 2: 'two', 3: 'three', 7: 'seven' };
       const norm = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean).map(w => same[w] || (/^(kw|qu|qw)[aeiy]+$/.test(w) ? 'key' : w)).join('');   // "kway", however whisper spells it; which way Quay is said is checked on the clean takes, by tools/talk_drama.py
       const wav = (rec, file) => {
         const pcm = Buffer.from(rec.pcm, 'base64'), h = Buffer.alloc(44);

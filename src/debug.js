@@ -10,15 +10,18 @@ import { toScreen } from './hud.js';
 import { newGame, toTitle } from './flow.js';
 import { AU, sfx } from './audio.js';
 import { say, bark, audition, voiceHush, voiceState, lineSeconds, LINES } from './voice.js';
-import { hurt } from './combat.js';
+import { hurt, setWeapon } from './combat.js';
 import { musicState, musicForce, musicHeld } from './music.js';
 
 /* Test hooks, loaded only with ?debug=1 or #debug. Use them from the browser console:
      sodiumQuay.check(aspect)  list hidden or off-screen targets and blocked walk paths, for every stage;
                                aspect is width / height, 16 / 9 if left out
      sodiumQuay.go(stage, n)   start a game standing at rail node n of a stage
-     sodiumQuay.targets()      screen positions of what can be shot right now
+     sodiumQuay.targets()      screen positions of what can be shot right now; k = how far its warning brackets
+                               have closed, 0 to 1
      sodiumQuay.state()        a summary of the game state
+     sodiumQuay.boss()         the gunboat's health, the part of its fight and whether its core is open
+     sodiumQuay.weapon(k)      take the weapon 'pistol', 'auto' or 'scatter', with its full ammunition
      sodiumQuay.sound()        the audio clock, which voice lines are loaded, and what the music is playing
      sodiumQuay.levels(s)      a promise of the peak and RMS level (dB) of each bus over s seconds
      sodiumQuay.record(s)      a promise of s seconds of what the speakers get: { rate, pcm } with 16-bit mono
@@ -36,7 +39,7 @@ window.sodiumQuay = {
     newGame(stage);
     const n = STAGES[stage].rail[node];
     rail.i = node; rail.pos.set(n.p[0], EYE, n.p[1]); rail.look.fromArray(n.l); rail.phase = 'hold'; rail.hold = 0;
-    if (n.boss) spawnBoss();
+    if (n.boss) spawnBoss(n);
     rail.wave = n.w ? startWave(n) : null;
   },
 
@@ -56,9 +59,11 @@ window.sodiumQuay = {
             boxes.forEach((b, bi) => { if (b.containsPoint(q)) out.push(`S${si} N${ni} path blocked near ${q.x.toFixed(1)},${q.z.toFixed(1)} by solid ${bi}`); });
           }
         }
-        if (!n.w) return;
+        // the wave of the node, and the raiders that come onto the pier during the gunboat's fight
+        const specs = (n.w || []).concat(...(n.crew || []));
+        if (!specs.length) return;
         cam.position.copy(eye); cam.lookAt(new V3().fromArray(n.l)); cam.updateMatrixWorld();
-        n.w.forEach((s, wi) => {
+        specs.forEach((s, wi) => {
           if (s.from && s.to && !s.p) return;
           const p = new V3().fromArray(s.p || s.to), tall = s.k === 'heavy' ? 1.18 : 1;
           for (const [nm, hy] of [['head', 1.62 * tall], ['chest', 1.2 * tall]]) {
@@ -85,13 +90,14 @@ window.sodiumQuay = {
       else if (e.type === 'proj') p = e.mesh.position;
       else if (e.type === 'boss') p = e.telePos(new V3());
       const s = p && toScreen(p);
-      if (s && s.x > 4 && s.y > 4 && s.x < view.W - 4 && s.y < view.H - 4) o.push({ x: s.x, y: s.y, t: e.type });
+      if (s && s.x > 4 && s.y > 4 && s.x < view.W - 4 && s.y < view.H - 4) o.push({ x: s.x, y: s.y, t: e.type, k: e.tele || 0 });
     }
     return o;
   },
 
   sfx, say, audition, lines: LINES, seconds: lineSeconds, music: musicForce, hush: voiceHush, title: toTitle,
   die() { game.health = 1; hurt(1, true); },
+  weapon: setWeapon,
   clear() { hooks.stageClear(); },
   bossNode: stage => STAGES[stage].rail.findIndex(n => n.boss),
   bark: id => bark(id, new V3(0, EYE, rail.pos.z - 12), { force: true }),
@@ -130,8 +136,14 @@ window.sodiumQuay = {
     }, seconds * 1000));
   },
 
+  /* the gunboat: its health, the part of the fight (0 to 2), whether its core is open, and its raiders still up */
+  boss() {
+    const e = world.ents.find(o => o.type === 'boss' && o.alive);
+    return e ? { hp: e.hp, max: e.max, part: e.part, open: e.teleOn || e.stall > 0, stall: e.stall, crew: e.crew.left, dying: e.dying >= 0 } : null;
+  },
+
   state: () => ({
-    mode: game.mode, stage: game.stage, node: rail.i, phase: rail.phase, score: game.score, health: game.health,
+    mode: game.mode, stage: game.stage, node: rail.i, phase: rail.phase, score: game.score, health: game.health, time: game.time,
     ents: world.ents.filter(e => e.alive).length, left: rail.wave ? rail.wave.left : null
   })
 };
