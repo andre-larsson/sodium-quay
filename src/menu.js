@@ -1,6 +1,9 @@
 import { $, rng, REDUCED } from './util.js';
+import { game } from './state.js';
+import { scoresDraw } from './scores.js';
 
-/* The menus' sign: its split-flap lettering, its worn steel, the "How to play" sheet and the arrow keys. */
+/* The menus' sign: its split-flap lettering, its worn steel, the "How to play" and "High scores" sheets and the
+   arrow keys. */
 
 /* ---- split-flap lettering
    Every heading with class "flaps" is a row of flaps, one per letter. A word is a group, so a long name wraps
@@ -78,26 +81,33 @@ function grunge() {
 }
 grunge();
 
-/* ---- "How to play": the sign's flaps change to say so, and the sheet takes the place of the window and the menu */
-export function helpShow(on, focus) {
-  if ($('help').hidden === !on) return;
-  $('help').hidden = !on; $('menu').hidden = $('panoRow').hidden = on;
-  flaps($('board'), on ? 'How to play' : 'Sodium Quay');
-  if (focus) try { $(on ? 'helpBack' : 'howto').focus({ preventScroll: true }); } catch { /* focus is a nicety */ }
+/* ---- the sheets, "How to play" and "High scores": the sign's flaps change to say which, and the sheet takes the
+   place of the window and the menu. id: 'help', 'scores', or null for the menu */
+const SHEETS = { help: { name: 'How to play', opener: 'howto' }, scores: { name: 'High scores', opener: 'toScores' } };
+let sheet = null;
+export function sheetShow(id, focus) {
+  if (id === sheet) return;
+  const to = id ? id + 'Back' : SHEETS[sheet].opener;
+  sheet = id;
+  for (const k in SHEETS) $(k).hidden = k !== id;
+  $('menu').hidden = $('panoRow').hidden = !!id;
+  if (id === 'scores') scoresDraw(game.diff);
+  flaps($('board'), id ? SHEETS[id].name : 'Sodium Quay');
+  if (focus) try { $(to).focus({ preventScroll: true }); } catch { /* focus is a nicety */ }
 }
-$('howto').onclick = () => helpShow(true, true);
+for (const k in SHEETS) { $(SHEETS[k].opener).onclick = () => sheetShow(k, true); $(k + 'Back').onclick = () => sheetShow(null, true); }
 // on a screen too low for the sign it scrolls, and the 3D view has to stay in its window
 $('title').addEventListener('scroll', () => dispatchEvent(new Event('resize')), { passive: true });
-$('helpBack').onclick = () => helpShow(false, true);
 
-/* ---- arrow keys walk the buttons of the menu that is showing: up and down by row, left and right within one */
+/* ---- arrow keys walk the buttons of the menu that is showing, and the name field: up and down by row, left and right
+   within one */
 addEventListener('keydown', e => {
   const sc = document.querySelector('.screen:not([hidden])');
   if (!sc) return;
-  if (e.key === 'Escape' && !$('help').hidden && sc.id === 'title') { helpShow(false, true); return; }
+  if (e.key === 'Escape' && sheet) { sheetShow(null, true); return; }
   const dir = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (!dir) return;
-  const bs = [...sc.querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled), at = bs.indexOf(document.activeElement);
+  if (!dir || (e.target.tagName === 'INPUT' && /Left|Right/.test(e.key))) return;   // in the name they move the caret
+  const bs = [...sc.querySelectorAll('button,input')].filter(b => b.offsetParent && !b.disabled), at = bs.indexOf(document.activeElement);
   if (!bs.length) return;
   e.preventDefault();
   let to = bs[at + dir];

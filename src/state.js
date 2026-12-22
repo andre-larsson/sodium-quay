@@ -17,9 +17,9 @@ export const HEAT_TIME = 12;
 
 export const newStats = () => ({ shots: 0, hits: 0, kills: 0, heads: 0, safe: 0, workersHit: 0, dmg: 0 });
 
-/* mode: 'title' | 'play' | 'tally' | 'over' */
+/* mode: 'title' | 'play' | 'tally' | 'over'; run: when the run started, its id in scores.js */
 export const game = {
-  mode: 'title', stage: 0, score: 0, score0: 0, combo: 0, health: 6, maxHealth: 6, diff: 1, aimK: 1,
+  mode: 'title', run: 0, stage: 0, score: 0, score0: 0, combo: 0, health: 6, maxHealth: 6, diff: 1, aimK: 1,
   shake: 0, vig: 0, invuln: 0, heat: 0, paused: false, bossDead: false, best: 0, time: 0, hudDirty: true, stats: newStats()
 };
 

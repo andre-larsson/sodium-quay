@@ -21,6 +21,8 @@ Raiders in red coats fire when the brackets close on them. Workers in lime vests
 
 The gunboat Motorslup waits at the end of the pier. Its hull is armoured, and its rockets can be shot down. The blue core on its cabin roof is behind shutters, which open while its gun winds up. Hit the core then: the gun jams, the boat stalls for about three seconds, and the open core takes five times the damage. The fight has three parts, marked on the boat's health bar. Each part is faster and has more rockets, and at the start of the second and the third, raiders climb onto the pier.
 
+**High scores.** The title screen has a board of the ten best runs for each difficulty. A run has one row, with its best score, also when you retry a stage. The row is saved after every stage and at game over, and you can type a name for it when the run ends. The boards are kept in the browser's `localStorage`, so they are not shared between players or devices. A run you leave from the pause screen keeps what it had after its last cleared stage.
+
 ## Commands
 
 ```bash
@@ -54,7 +56,8 @@ The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn abou
 | `src/world.js` | Building blocks (`box`, `part`, `glow`) and the entity list |
 | `src/effects.js` | Particles, flashes, snow |
 | `src/hud.js` | HUD, which menu screen shows, and the 2D overlay (crosshair, warning brackets) |
-| `src/menu.js` | The menus' sign: split-flap lettering, the worn-steel texture, "How to play", arrow keys |
+| `src/menu.js` | The menus' sign: split-flap lettering, the worn-steel texture, the "How to play" and "High scores" sheets, arrow keys |
+| `src/scores.js` | The high scores: the boards in `localStorage`, the name field, the rows of the sheet |
 | `src/flow.js` | Title, stage start, tally, game over, pause |
 | `src/input.js` | Pointer, keyboard and button handlers |
 | `src/audio.js` | Sound effects, and the mixer that effects, voices and music play through |

@@ -10,6 +10,7 @@ import { STAGES, loadStage } from './stages.js';
 import { railStart } from './rail.js';
 import { show, statRows } from './hud.js';
 import { flaps } from './menu.js';
+import { scoreRecord, scoreSign } from './scores.js';
 
 /* Moving between the title, the stages, the tally and game over. */
 
@@ -21,10 +22,13 @@ try {
   if (!cur && old) localStorage.setItem(BEST_KEY, old);
 } catch { /* storage may be unavailable */ }
 
-function saveBest() {
-  if (game.score <= game.best) return;
-  game.best = game.score;
-  try { localStorage.setItem(BEST_KEY, String(game.best)); } catch { /* ignore */ }
+/* Keep the best score and the run's row in the high scores. Returns the run's place there: see scoreRecord. */
+function saveScore(win) {
+  if (game.score > game.best) {
+    game.best = game.score;
+    try { localStorage.setItem(BEST_KEY, String(game.best)); } catch { /* ignore */ }
+  }
+  return scoreRecord(win);
 }
 
 /* The title's sign has a window on the pier, the last stage, with a few posed figures: see the camera in main.js. */
@@ -38,7 +42,7 @@ export function toTitle() {
 
 export function newGame(stage) {
   const d = DIFF[game.diff];
-  game.aimK = d.aim; game.maxHealth = game.health = d.hp; game.score = 0; setWeapon('pistol'); beginStage(stage, true);
+  game.aimK = d.aim; game.maxHealth = game.health = d.hp; game.score = 0; game.run = Date.now(); setWeapon('pistol'); beginStage(stage, true);
 }
 
 /* opening: a new game, started from the title. The announcer says the game's name first. */
@@ -68,7 +72,9 @@ function stageClear() {
   for (const o of world.ents) if (o.type === 'proj') entRemove(o);
   const acc = st.shots ? Math.round(st.hits / st.shots * 100) : 0;
   const bonus = acc * 20 + game.health * 100 + (st.dmg === 0 ? 2000 : 0);
-  game.score += bonus; game.mode = 'tally'; saveBest(); sfxHush();
+  game.score += bonus; game.mode = 'tally'; sfxHush();
+  // the row is saved after every stage; it is signed when the run ends
+  const at = saveScore(win); scoreSign($('tallyStats'), win ? at : null);
   // after the gunboat the radio is still saying that it is going down: the announcer waits for it
   if (!win) voiceHush();
   say(win ? 'win' : 'clear', { ttl: 8 }); if (st.dmg === 0) say('untouched', { ttl: 10 }); if (win) say('radio.win', { ttl: 18 });
@@ -84,7 +90,7 @@ function stageClear() {
 }
 
 function gameOver() {
-  game.mode = 'over'; saveBest(); pl.held = false; sfxHush();
+  game.mode = 'over'; pl.held = false; sfxHush(); scoreSign($('overStats'), saveScore(false));
   // whatever was being said stops here, also when the announcer is set to say nothing at this point
   voiceHush(); say('over', { ttl: 5 }); say('radio.over', { ttl: 10 });
   statRows($('overStats'), [['Stage', (game.stage + 1) + ' · ' + STAGES[game.stage].name], ['Raiders down', game.stats.kills], ['Score', game.score, 'total']]);

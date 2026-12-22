@@ -2,6 +2,18 @@
 
 Working notes for the next session. Not documentation: the README has that.
 
+## High scores (built 2026-12-22)
+
+André asked for a leaderboard in `localStorage`. Before this the game kept one number, the best score. How it works is in `README.md` and at the top of `src/scores.js`.
+
+Claude's choices, for André to overrule:
+
+- It is called "High scores" and not "Leaderboard": the name has to fit the sign's 11 tiles, and the board is not shared with anyone.
+- One board of ten for each difficulty, as the score does not count the difficulty.
+- One row for each run. A retried stage raises the run's row and never adds one, and the row does not say how many retries it took.
+- The name is asked for at game over and after the last stage, not between stages. The name typed last is filled in. The main button keeps the focus, so a player who does not care can go straight on.
+- The old best score is still at the foot of the title. It is not on a board, because the game did not save its difficulty.
+
 ## The gunboat: Motorslup, and a fight in three parts (built 2026-12-21)
 
 André: "can you make the final boss a bit harder, more involved. also rename the boss boat to Motorslup". Nobody has played the result; a bot has (see below).

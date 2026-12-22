@@ -64,7 +64,10 @@
         <button type="button" class="opt ann" data-a="full" aria-pressed="true">Full</button>
         <button type="button" class="opt ann" data-a="intro" aria-pressed="false">Intro only</button>
       </div>
-      <div class="btns row"><button id="howto" type="button" class="opt">How to play</button></div>
+      <div class="btns row">
+        <button id="howto" type="button" class="opt more">How to play</button>
+        <button id="toScores" type="button" class="opt more">High scores</button>
+      </div>
     </div>
     <div class="sign-help" id="help" hidden>
       <div class="sheet">
@@ -81,6 +84,22 @@
         <button id="helpBack" type="button" class="primary plate">Back</button>
       </div>
     </div>
+    <div class="sign-help" id="scores" hidden>
+      <div class="sheet">
+        <div>
+          <div class="btns row" role="group" aria-label="Show the scores for">
+            <button type="button" class="opt tab" data-s="0" aria-pressed="false">Deckhand</button>
+            <button type="button" class="opt tab" data-s="1" aria-pressed="true">Inspector</button>
+            <button type="button" class="opt tab" data-s="2" aria-pressed="false">Harbor master</button>
+          </div>
+          <ol class="ranks" id="ranks"></ol>
+        </div>
+        <div class="sheet-foot">
+          <p id="ranksNote"></p>
+          <button id="scoresBack" type="button" class="primary plate">Back</button>
+        </div>
+      </div>
+    </div>
     <footer class="sign-foot">
       <span class="lbl" id="best"></span>
       <p class="portrait-hint">Best in landscape: turn your phone sideways.</p>
@@ -91,14 +110,21 @@
   <section id="tally" class="screen panel" hidden>
     <p class="eyebrow" id="tallyEyebrow">Stage 1 of 3</p>
     <h2 class="flaps" id="tallyTitle">Quay 7 cleared</h2>
-    <dl class="stats" id="tallyStats"></dl>
+    <div class="sum"><dl class="stats" id="tallyStats"></dl></div>
     <div class="btns"><button id="next" type="button" class="primary plate">Continue</button></div>
   </section>
 
   <section id="over" class="screen panel" hidden>
     <p class="eyebrow">You are down</p>
     <h2 class="flaps">Shift over</h2>
-    <dl class="stats" id="overStats"></dl>
+    <div class="sum">
+      <dl class="stats" id="overStats"></dl>
+      <!-- scores.js moves this to the tally when the last stage is cleared -->
+      <form class="signoff" id="signoff" autocomplete="off" hidden>
+        <p class="eyebrow" id="signoffAt"></p>
+        <label><span class="lbl">Name</span> <input id="signoffName" type="text" maxlength="10" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Sign here"></label>
+      </form>
+    </div>
     <div class="btns">
       <button id="retry" type="button" class="primary plate">Retry the stage</button>
       <button id="quit" type="button" class="steel">Back to title</button>

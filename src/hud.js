@@ -2,7 +2,7 @@ import { V3 } from './three.js';
 import { $, tmpA } from './util.js';
 import { camera, fx, view, wrap, viewWindow } from './gfx.js';
 import { game, pl, world, overlay, WEAP, HEAT_TIME, mult } from './state.js';
-import { clatter, helpShow } from './menu.js';
+import { clatter, sheetShow } from './menu.js';
 
 /* The DOM HUD (score, health, ammo), the menu screens, and the 2D canvas over the 3D view. */
 
@@ -12,7 +12,7 @@ export function show(id) {
   for (const s of ['title', 'tally', 'over', 'pause']) $(s).hidden = s !== id;
   $('hud').hidden = game.mode !== 'play';
   wrap.classList.toggle('playing', game.mode === 'play' && !game.paused);
-  helpShow(false); viewWindow(id === 'title' ? $('pano') : null);
+  sheetShow(null); viewWindow(id === 'title' ? $('pano') : null);
   const sc = id && $(id), b = sc && sc.querySelector('button.primary');
   if (sc) clatter(sc);
   if (b && document.activeElement !== b) try { b.focus({ preventScroll: true }); } catch { /* focus is a nicety */ }
