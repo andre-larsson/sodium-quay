@@ -37,7 +37,7 @@ npm run check:sound   # checks the sound in a headless Chrome; needs `npm run de
 
 ## How the code is organized
 
-The game is plain JavaScript modules with three.js. It has no framework. Textures are drawn on canvases, and sound effects and music are synthesized. The only asset files are the spoken lines in `public/talk/`.
+The game is plain JavaScript modules with three.js. It has no framework. Textures are drawn on canvases. Web Audio combines synthesized music and effects with recordings in `public/talk/` and `public/guns/`.
 
 The title screen is a quayside sign: the name on split-flap lettering, a window where a heat camera watches the pier, and the menu on yellow and steel plates. It is HTML and CSS. The window shows the last stage, drawn by the game; `viewWindow` in `src/gfx.js` puts the 3D view there. The tally, game over and pause screens use the same flaps and plates in a panel at the left.
 
@@ -74,7 +74,7 @@ The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn abou
 
 ## Sound
 
-Sound effects are synthesized in `src/audio.js`. Each one is a few noise bursts and tones, placed left or right by where its source is on screen, with a shared reverb.
+`src/audio.js` places effects left or right by where their source is on screen, with a shared reverb. Gunfire layers short CC0 recordings from `public/guns/` over synthesized bass and mechanical sounds. The raiders share the carbine sample and the gunboat plays the shotgun sample at a lower pitch. Shots play entirely through synthesis while a recording loads or if it fails. See `public/NOTICE.txt` for sources.
 
 **Voices.** Five kinds of speaker: two arcade announcers (a man, and a woman for what happens in play), the raiders, the dock workers, and port control on the radio. `talk/script.txt` holds every line, and says who voices each speaker. A call can have numbered variants (`holdfire.1`, `holdfire.2`...): `say('holdfire')` picks one, never the same twice running. The clips in `public/talk/` are clean speech.
 

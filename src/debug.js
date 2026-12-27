@@ -102,7 +102,7 @@ window.sodiumQuay = {
   bossNode: stage => STAGES[stage].rail.findIndex(n => n.boss),
   bark: id => bark(id, new V3(0, EYE, rail.pos.z - 12), { force: true }),
 
-  sound: () => ({ clock: AU.ctx ? AU.ctx.state : 'none', time: AU.ctx ? AU.ctx.currentTime : 0, muted: AU.muted, voice: voiceState(), music: musicState(), held: musicHeld() }),
+  sound: () => ({ clock: AU.ctx ? AU.ctx.state : 'none', time: AU.ctx ? AU.ctx.currentTime : 0, muted: AU.muted, guns: Object.keys(AU.guns), voice: voiceState(), music: musicState(), held: musicHeld() }),
 
   levels(seconds = 2) {
     const c = AU.ctx; if (!c) return Promise.resolve(null);

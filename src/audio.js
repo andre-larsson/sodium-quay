@@ -3,7 +3,7 @@ import { clamp } from './util.js';
 import { camera } from './gfx.js';
 import { game } from './state.js';
 
-/* Sound effects, and the mixer everything else plays through. All effects are synthesized with Web Audio.
+/* Sound effects, and the mixer everything else plays through. Gunfire blends recordings with synthesized effects.
 
    The mixer:   fx (effects) ─┐
                 vox (voices) ─┼─> out (master; 0 when muted) -> limiter -> speakers
@@ -11,7 +11,7 @@ import { game } from './state.js';
      rev (shared reverb) ─────┘
    Voices are in voice.js and the music in music.js; both wait for audioInit() through onAudio().
    A new sound goes into fx, vox or mus, never straight into out. */
-export const AU = { ctx: null, lim: null, out: null, fx: null, vox: null, mus: null, duck: null, rev: null, nb: null, muted: false };
+export const AU = { ctx: null, lim: null, out: null, fx: null, vox: null, mus: null, duck: null, rev: null, nb: null, guns: {}, muted: false };
 
 const MASTER = .6, ready = [];
 
@@ -107,26 +107,56 @@ export function strip(pan, rev, vol, to) {
 /* sound at a world position */
 const at = (p, rev) => { const s = place(p); return [strip(s.pan, rev, s.vol), s]; };
 
+/* Start fetching before the first gesture. A late or missing take leaves the
+   synthesized shot in place, never a delayed shot after the trigger is up. */
+for (const w of ['pistol', 'auto', 'scatter']) {
+  fetch(import.meta.env.BASE_URL + 'guns/' + w + '.wav')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(data => onAudio(() => {
+      AU.ctx.decodeAudioData(data, b => { AU.guns[w] = b; }, () => console.warn('Cannot decode gunshot', w));
+    }))
+    .catch(e => console.warn('Cannot load gunshot', w, e));
+}
+
+/* The recording supplies the crack and reflections. Keep a little randomized
+   low-mid grit and a short bass pulse under it. */
+function report(t, w, rate, volume, hz, dur, d) {
+  const b = AU.guns[w], c = AU.ctx;
+  if (b) {
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.playbackRate.value = rate * vary(.045);
+    g.gain.value = volume * .8 * vary(.04);
+    s.connect(g); g.connect(d); s.start(t);
+  } else {
+    nz(t, .02, 'highpass', 4400, 7000, .45 * volume, d);
+    nz(t, dur, 'lowpass', 3900 * rate, 380, .85 * volume, d);
+  }
+  const f = hz * vary(), level = volume * (b ? .38 : .58);
+  tn(t, dur, 'sine', f * 1.15, f * .55, level, d);
+  nz(t + .002, dur, 'bandpass', f * 5, f * 1.6, level * 2.6, d, .8);
+}
+
 export const sfx = {
-  /* the player's weapons: a click, a crack, a thump and a tail in the reverb */
+  /* The player's weapons. The carbine cycles every 95 ms, so keep its report short. */
   shot(w) {
-    const t = now(), k = vary(), d = strip(0, w === 'scatter' ? .4 : .25); if (!d) return;
+    const t = now(), d = strip(0, w === 'scatter' ? .3 : w === 'auto' ? .18 : .25); if (!d) return;
     if (w === 'scatter') {
-      nz(t, .012, 'highpass', 5000, 7000, .7, d); nz(t, .34, 'lowpass', 3200 * k, 260, 1, d); nz(t, .5, 'bandpass', 900, 300, .35, d);
-      tn(t, .3, 'sine', 130 * k, 36, .95, d);
-      nz(t + .2, .035, 'highpass', 2200, 3200, .2, d); nz(t + .31, .045, 'highpass', 1500, 2600, .26, d);   // the pump
+      report(t, w, .96, 1.24, 84, .23, d);
     } else if (w === 'auto') {
-      nz(t, .008, 'highpass', 6000, 8000, .5, d); nz(t, .1, 'bandpass', 2100 * k, 700, .7, d, 1.2);
-      tn(t, .09, 'square', 230 * k, 80, .22, d); tn(t, .07, 'sine', 150, 50, .4, d);
+      report(t, w, 1, .95, 119, .14, d);
+      nz(t + .036, .045, 'bandpass', 3200 * vary(), 1400, .28, d, 2);   // bolt
     } else {
-      nz(t, .01, 'highpass', 5500, 8000, .6, d); nz(t, .17, 'lowpass', 4200 * k, 480, .8, d);
-      tn(t, .13, 'sine', 200 * k, 55, .7, d); tn(t, .05, 'square', 900 * k, 300, .1, d);
+      report(t, 'pistol', .94, 1.1, 101, .21, d);
+      nz(t + .057, .055, 'highpass', 2400, 4200, .21, d);   // slide
     }
   },
   /* a raider's shot, from where the raider stands */
   eshot(p) {
     const t = now(), [d, s] = at(p, .5); if (!d) return;
-    nz(t, .012, 'highpass', 4000, 6000, .35, d); nz(t, .16, 'bandpass', 1000 - 400 * s.far, 380, .55, d); tn(t, .11, 'sawtooth', 150, 62, .22, d);
+    const f = AU.ctx.createBiquadFilter();
+    f.frequency.value = 5500 - 4300 * s.far;
+    f.connect(d);
+    report(t, 'auto', 1.14, .58, 135, .14, f);
   },
   down(p) { const t = now(), [d] = at(p, .2); if (!d) return; tn(t, .16, 'square', 520, 160, .13, d); tn(t, .12, 'sine', 160, 60, .32, d); nz(t, .08, 'lowpass', 900, 200, .22, d); },
   head(p) {
@@ -191,8 +221,12 @@ export const sfx = {
     running.add(stop); o.onended = () => running.delete(stop);
     return stop;
   },
-  /* the gunboat's gun: heavier than a raider's */
-  cannon(p) { const t = now(), [d] = at(p, .6); if (!d) return; nz(t, .012, 'highpass', 3000, 5000, .5, d); nz(t, .3, 'lowpass', 1800, 200, .8, d); tn(t, .22, 'sawtooth', 120, 40, .4, d); },
+  /* Start the cannon's rumble with the crack so they decay as one blast. */
+  cannon(p) {
+    const t = now(), [d] = at(p, .48); if (!d) return;
+    report(t, 'scatter', .55, 1.1, 58, .34, d);
+    nz(t, 1.2, 'lowpass', 680, 90, 1.05, d);
+  },
   jam() { const t = now(); tn(t, .25, 'sawtooth', 900, 120, .18); nz(t, .15, 'bandpass', 3000, 800, .28, null, 3); },
   /* a boot in the snow */
   step() { const t = now(); nz(t, .09, 'bandpass', 1300 * vary(.25), 500, .1, null, 1.2); nz(t, .05, 'lowpass', 300, 120, .16); },

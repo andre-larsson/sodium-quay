@@ -40,6 +40,8 @@ try {
   // and nobody speaks: the game's name is kept for Start
   await run(`document.getElementById('title').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   await page.until(`sodiumQuay.sound().clock === 'running'`);
+  await page.until(`['pistol', 'auto', 'scatter'].every(w => sodiumQuay.sound().guns.includes(w))`);
+  ok(true, 'all three gunshot recordings decoded');
   await page.until(`(v => v.ready.length + v.failed.length === v.lines)(sodiumQuay.sound().voice)`, 20);
   const v = await run('sodiumQuay.sound().voice');
   let spoke = null;

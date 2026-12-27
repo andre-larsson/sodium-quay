@@ -25,4 +25,16 @@ The takes were trimmed of silence, set to -16 LUFS through a limiter, and encode
 synthetic: Drama 3 designed each from a written description, and no voice was cloned from a real person. The game
 adds the low-fidelity "arcade" effects itself as it plays them.
 
+Gunfire
+The three samples in guns/ are edited from Freesound recordings released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). The high-quality previews were trimmed,
+equalized, given shorter decays and converted to mono PCM. The game layers Web Audio effects over them.
+
+pistol.wav — Glock 19X by areniporgen
+https://freesound.org/people/areniporgen/sounds/828786/
+auto.wav — Colt M4A1 SOCOM by areniporgen
+https://freesound.org/people/areniporgen/sounds/737569/
+scatter.wav — Saiga 12k Gunshot(12ga).mp3 by Kobrakon47
+https://freesound.org/people/Kobrakon47/sounds/569309/
+
 Everything else you hear is synthesized by the game with Web Audio.
