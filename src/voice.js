@@ -161,19 +161,19 @@ function play(id, s) {
 const queue = [], said = {};
 let cur = null, capTimer = 0;
 
-/* How much the announcer says: 'full', every call, or 'intro', only the game's name and the stage as a
-   stage starts (André, 2026-12-21: the Drama 3 announcer is "a bit too much"; he asked for this setting). It holds
-   for both announcers. The radio, the raiders and the dock workers are not the announcer's and always speak.
+/* How much the announcer says: 'default', only the game's name and the stage as a stage starts, or 'full', every
+   call (André, 2026-12-21: the Drama 3 announcer is "a bit too much"; he asked for this setting). It holds for
+   both announcers. The radio, the raiders and the dock workers are not the announcer's and always speak.
    Saved in the browser. */
 const ANN_KEY = 'sodium-quay.announcer';
-let announcer = 'full';
-try { if (localStorage.getItem(ANN_KEY) === 'intro') announcer = 'intro'; } catch { /* storage may be unavailable */ }
+let announcer = 'default';
+try { if (localStorage.getItem(ANN_KEY) === 'full') announcer = 'full'; } catch { /* storage may be unavailable */ }
 const INTRO = /^(title|stage\.\d+)$/;
 const announcers = who => who === 'announcer' || who === 'announcer2';
 const allowed = id => announcer === 'full' || !LINES[id] || !announcers(LINES[id].who) || INTRO.test(id);
 export const announcerMode = () => announcer;
 export function setAnnouncer(mode) {
-  announcer = mode === 'intro' ? 'intro' : 'full';
+  announcer = mode === 'full' ? 'full' : 'default';
   try { localStorage.setItem(ANN_KEY, announcer); } catch { /* ignore */ }
   // drop the calls that are no longer wanted, the one being said too; the radio's lines stay
   for (let i = queue.length - 1; i >= 0; i--) if (!allowed(queue[i].id)) queue.splice(i, 1);

@@ -28,6 +28,7 @@ const page = await open(base + '?debug=1' + (opt('--voices') ? '&voices=' + opt(
 try {
   await page.until('!!window.sodiumQuay');
   await page.run(`document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
+  await page.run(`document.querySelector('#title .ann[data-a="full"]').click()`);
   await page.until('sodiumQuay.sound().voice.ready.length + sodiumQuay.sound().voice.failed.length >= sodiumQuay.sound().voice.lines', 20);
   await page.run('sodiumQuay.music(null, 0)');
   const lines = await page.run('Object.fromEntries(Object.entries(sodiumQuay.lines).filter(([k]) => k[0] !== "~"))');

@@ -47,8 +47,13 @@ try {
   let spoke = null;
   for (let i = 0; i < 15 && !spoke; i++) { const s = await run('sodiumQuay.sound().voice'); spoke = s.speaking || s.queue[0] || null; await sleep(.1); }
   ok(!spoke, 'the first click starts the sound and nobody speaks', spoke ? 'spoke ' + spoke : '');
+  const pressed = () => run(`[...document.querySelectorAll('.ann[aria-pressed="true"]')].map(b => b.dataset.a).join(' ')`);
+  ok((await pressed()) === 'default default', 'announcer starts on Default');
   await click('.diff[data-d="0"]'); await sleep(.3);
-  ok((await run('sodiumQuay.sound().voice.speaking')) === 'diff.0', 'a difficulty button says its name');
+  ok((await run('sodiumQuay.sound().voice.speaking')) === null, 'Default: a difficulty button says nothing');
+  await click('#title .ann[data-a="full"]');
+  await click('.diff[data-d="0"]'); await sleep(.3);
+  ok((await run('sodiumQuay.sound().voice.speaking')) === 'diff.0', 'Full: a difficulty button says its name');
   ok(v.failed.length === 0 && v.ready.length === v.lines, 'voice lines loaded', `${v.ready.length} of ${v.lines}` + (v.failed.length ? ', failed: ' + v.failed.join(' ') : ''));
   await page.until(`(m => m && m.playing && m.cue === 'title')(sodiumQuay.sound().music)`);
   ok(true, 'title music plays');
@@ -108,32 +113,31 @@ try {
   await click('#next');
   ok((await run('sodiumQuay.state().mode')) === 'title', 'back at the title');
 
-  // ---- the announcer setting: "Intro only" leaves the name and the stage, drops the other calls, and never the radio
+  // ---- the announcer setting: "Default" leaves the name and the stage, drops the other calls, and never the radio
   const voice = () => run('sodiumQuay.sound().voice');
-  const pressed = () => run(`[...document.querySelectorAll('.ann[aria-pressed="true"]')].map(b => b.dataset.a).join(' ')`);
-  await click('#title .ann[data-a="intro"]');
-  ok((await pressed()) === 'intro intro' && (await run(`localStorage.getItem('sodium-quay.announcer')`)) === 'intro', 'Intro only: both button groups show it, and it is saved');
+  await click('#title .ann[data-a="default"]');
+  ok((await pressed()) === 'default default' && (await run(`localStorage.getItem('sodium-quay.announcer')`)) === 'default', 'Default: both button groups show it, and it is saved');
   await click('.diff[data-d="1"]'); await sleep(.2);
-  ok((await voice()).speaking === null, 'Intro only: a difficulty button says nothing');
+  ok((await voice()).speaking === null, 'Default: a difficulty button says nothing');
   await click('#start'); await sleep(.3);
   let av = await voice();
-  ok(av.speaking === 'title' && av.queue.join(' ') === 'stage.1 radio.s1', 'Intro only: Start still gives the name, the stage and the radio', `${av.speaking}, then ${av.queue.join(' ')}`);
+  ok(av.speaking === 'title' && av.queue.join(' ') === 'stage.1 radio.s1', 'Default: Start still gives the name, the stage and the radio', `${av.speaking}, then ${av.queue.join(' ')}`);
   await run(`sodiumQuay.say('reload', { ttl: 30 }); sodiumQuay.say('clear', { cut: true, ttl: 30 })`);
   av = await voice();
-  ok(av.speaking === 'title' && av.queue.join(' ') === 'stage.1 radio.s1', 'Intro only: calls in play are dropped, and cut nothing off', `${av.speaking}, then ${av.queue.join(' ')}`);
+  ok(av.speaking === 'title' && av.queue.join(' ') === 'stage.1 radio.s1', 'Default: calls in play are dropped, and cut nothing off', `${av.speaking}, then ${av.queue.join(' ')}`);
   // dying while the opening is still being said: it stops, and the radio calls for the inspector
   await run('sodiumQuay.die()'); await sleep(.2);
   av = await voice();
-  ok(av.speaking === 'radio.over' && av.queue.length === 0, 'Intro only: game over stops the briefing, and the radio calls', `${av.speaking}, then ${av.queue.join(' ')}`);
+  ok(av.speaking === 'radio.over' && av.queue.length === 0, 'Default: game over stops the briefing, and the radio calls', `${av.speaking}, then ${av.queue.join(' ')}`);
   await click('#retry'); await sleep(.3);
-  // back to Full, a call in the queue and one being said, then Intro only from the pause screen
+  // back to Full, a call in the queue and one being said, then Default from the pause screen
   await click('#bPause'); await click('#pause .ann[data-a="full"]');
   await run(`sodiumQuay.say('clear', { cut: true, ttl: 30 }); sodiumQuay.say('reload.1', { ttl: 30 }); sodiumQuay.say('radio.s2', { ttl: 30 })`);
   av = await voice();
   const before = `${av.speaking}, then ${av.queue.join(' ')}`;
-  await click('#pause .ann[data-a="intro"]');
+  await click('#pause .ann[data-a="default"]');
   av = await voice();
-  ok(before === 'clear, then reload.1 radio.s2' && av.speaking === 'radio.s2' && av.queue.length === 0, 'Intro only, set in a pause: the announcer stops and the radio goes on', `${before} -> ${av.speaking}, then ${av.queue.join(' ')}`);
+  ok(before === 'clear, then reload.1 radio.s2' && av.speaking === 'radio.s2' && av.queue.length === 0, 'Default, set in a pause: the announcer stops and the radio goes on', `${before} -> ${av.speaking}, then ${av.queue.join(' ')}`);
   await click('#pause .ann[data-a="full"]');
   ok((await pressed()) === 'full full' && (await run(`localStorage.getItem('sodium-quay.announcer')`)) === 'full', 'Full again');
   // a call with variants says one of them, and waits in the queue once however often it is asked for
@@ -275,10 +279,10 @@ try {
     const got = await opening(fresh);
     ok(got.ids === 'title stage.1 radio.s1' && got.waited && fresh.errors.length === 0, 'Start as the first click: the name, the stage, then the radio', got.ids + (fresh.errors.length ? ' | ' + fresh.errors[0] : ''));
     // the announcer setting is still there after the page is loaded again
-    await fresh.run(`document.querySelector('#title .ann[data-a="intro"]').click(); location.reload()`);
+    await fresh.run(`document.querySelector('#title .ann[data-a="full"]').click(); location.reload()`);
     await sleep(1); await fresh.until('!!window.sodiumQuay && document.readyState === "complete"', 15);
     const kept = await fresh.run(`[...document.querySelectorAll('.ann[aria-pressed="true"]')].map(b => b.dataset.a).join(' ')`);
-    ok(kept === 'intro intro', 'the announcer setting survives a reload', kept);
+    ok(kept === 'full full', 'the announcer setting survives a reload', kept);
   } finally { await fresh.close(); }
 
   ok(page.errors.length === 0, 'no errors in the console', page.errors.slice(0, 5).join(' | '));
