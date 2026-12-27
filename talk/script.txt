@@ -60,9 +60,9 @@ title: Sodium [Quay](/kwˈA/)!
 diff.0: Deckhand.
 diff.1: Inspector.
 diff.2: Harbor master.
-stage.1: Stage one. [Quay](/kwˈA/) seven.
-stage.2: Stage two. Shed C.
-stage.3: Final stage. Pier end.
+stage.1: Stage one.
+stage.2: Stage two.
+stage.3: Final stage.
 warning: Warning!
 combo.2.1: Good shot!
 combo.3.1: Sharp!
@@ -120,9 +120,9 @@ w2.see.2: Please, I work here!
 w2.safe: [relieved, out of breath] Thank you!
 
 == radio
-radio.s1: Inspector, the Breakwater crew is inside the fence. Clear [quay](/kwˈA/) seven.
-radio.s2: They've moved into shed C. Dock workers are still in there. Check your targets.
-radio.s3: Last stop, berth three. Don't let them reach the freighter.
+radio.s1: The Breakwater crew is inside the fence. Clear [quay](/kwˈA/) seven.
+radio.s2: They've moved into shed C. Dock workers are still in there.
+radio.s3: Berth three. Don't let them reach the freighter.
 radio.boss: [urgent] Gunboat off the pier! That's the [Motorslup](/mˈOtəɹslˌup/). When its gun charges, hit the blue core.
 radio.crew: [urgent] Raiders climbing onto the pier! Watch the edge.
 radio.half: [urgent] She's taking on water. Keep firing!

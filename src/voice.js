@@ -161,7 +161,7 @@ function play(id, s) {
 const queue = [], said = {};
 let cur = null, capTimer = 0;
 
-/* How much the announcer says: 'full', every call, or 'intro', only the game's name and the stage's name as a
+/* How much the announcer says: 'full', every call, or 'intro', only the game's name and the stage as a
    stage starts (André, 2026-12-21: the Drama 3 announcer is "a bit too much"; he asked for this setting). It holds
    for both announcers. The radio, the raiders and the dock workers are not the announcer's and always speak.
    Saved in the browser. */

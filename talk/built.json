@@ -511,53 +511,53 @@
  },
  "radio.s1": {
   "kokoro": {
-   "key": "b51661d2ca26",
+   "key": "ab230422b936",
    "voice": "af_kore*0.5+bf_emma*0.5",
-   "seconds": 3.95,
+   "seconds": 3.32,
    "lufs": -16.0,
-   "bytes": 12321
+   "bytes": 10485
   },
   "game": {
-   "key": "6f51736440d7",
+   "key": "ae4c344749ee",
    "voice": "Drama 3",
-   "take": "a160b27f4caa7181.s2.wav",
-   "seconds": 5.33,
+   "take": "f0fed66adc1bae39.s1.wav",
+   "seconds": 4.03,
    "lufs": -16.0,
-   "bytes": 16533
+   "bytes": 12537
   }
  },
  "radio.s2": {
   "kokoro": {
-   "key": "f5544ddf20a8",
+   "key": "848a0daabf4b",
    "voice": "af_kore*0.5+bf_emma*0.5",
-   "seconds": 4.08,
+   "seconds": 2.77,
    "lufs": -16.0,
-   "bytes": 12753
+   "bytes": 8757
   },
   "game": {
-   "key": "92a699884af6",
+   "key": "46affefeb12c",
    "voice": "Drama 3",
-   "take": "f60aa096228eab5c.s1.wav",
-   "seconds": 5.24,
+   "take": "af2b59b2aecda1a8.s1.wav",
+   "seconds": 3.36,
    "lufs": -16.0,
-   "bytes": 16209
+   "bytes": 10593
   }
  },
  "radio.s3": {
   "kokoro": {
-   "key": "a6221b9e2c48",
+   "key": "76ce234f988f",
    "voice": "af_kore*0.5+bf_emma*0.5",
-   "seconds": 3.06,
+   "seconds": 2.01,
    "lufs": -16.0,
-   "bytes": 9729
+   "bytes": 6489
   },
   "game": {
-   "key": "23f47498080d",
+   "key": "5104c83a5a70",
    "voice": "Drama 3",
-   "take": "58740c682a37d1d9.s2.wav",
-   "seconds": 4.74,
+   "take": "24cdb8a983ed8547.s1.wav",
+   "seconds": 2.85,
    "lufs": -16.0,
-   "bytes": 14697
+   "bytes": 9081
   }
  },
  "radio.sunk": {
@@ -766,53 +766,53 @@
  },
  "stage.1": {
   "kokoro": {
-   "key": "f81c6b546e10",
+   "key": "3a19aafcaa13",
    "voice": "am_onyx*0.5+am_adam*0.5",
-   "seconds": 2.05,
+   "seconds": 1.11,
    "lufs": -16.0,
-   "bytes": 6597
+   "bytes": 3789
   },
   "game": {
-   "key": "eadb1655f32a",
+   "key": "f5779029cc66",
    "voice": "Drama 3",
-   "take": "daf6ffd5cbb94e7b.s7.wav",
-   "seconds": 4.28,
+   "take": "bb5b008d37daa6dd.s1.wav",
+   "seconds": 1.81,
    "lufs": -16.0,
-   "bytes": 13293
+   "bytes": 5949
   }
  },
  "stage.2": {
   "kokoro": {
-   "key": "d590dbc26073",
+   "key": "ea2f8452ef39",
    "voice": "am_onyx*0.5+am_adam*0.5",
-   "seconds": 1.56,
+   "seconds": 0.99,
    "lufs": -16.0,
-   "bytes": 5193
+   "bytes": 3465
   },
   "game": {
-   "key": "6e6aaf6d9c5e",
+   "key": "da0b14a8dd21",
    "voice": "Drama 3",
-   "take": "6e438cabf60d8c73.s4.wav",
-   "seconds": 4.25,
+   "take": "296bd7077fc7de43.s2.wav",
+   "seconds": 1.84,
    "lufs": -16.0,
-   "bytes": 13293
+   "bytes": 6057
   }
  },
  "stage.3": {
   "kokoro": {
-   "key": "4b2fcabb0880",
+   "key": "e31a47d1d309",
    "voice": "am_onyx*0.5+am_adam*0.5",
-   "seconds": 1.97,
+   "seconds": 1.25,
    "lufs": -16.0,
-   "bytes": 6381
+   "bytes": 4221
   },
   "game": {
-   "key": "8e9e41e751ff",
+   "key": "b03a77e31024",
    "voice": "Drama 3",
-   "take": "f947bd4cc4067aab.s4.wav",
-   "seconds": 4.08,
+   "take": "052c7bc7d2270948.s3.wav",
+   "seconds": 2.09,
    "lufs": -16.0,
-   "bytes": 12753
+   "bytes": 6813
   }
  },
  "title": {

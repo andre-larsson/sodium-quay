@@ -10,7 +10,7 @@ import { bannerHide } from './ui.js';
 /* The camera walk. rail.phase is 'move' (walking to node i), 'hold' (standing at node i
    until its wave is cleared), or 'done'. Node format: see stages.js. */
 
-/* A new game stands at its first node until the opening has been said. This many seconds is the longest it
+/* Every stage stands at its first node until its opening has been said. This many seconds is the longest it
    waits, in case the browser holds the sound and the lines never end. */
 const OPENING_MAX = 20;
 

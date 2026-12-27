@@ -45,23 +45,26 @@ export function newGame(stage) {
   game.aimK = d.aim; game.maxHealth = game.health = d.hp; game.score = 0; game.run = Date.now(); setWeapon('pistol'); beginStage(stage, true);
 }
 
-/* opening: a new game, started from the title. The announcer says the game's name first, and the walk waits
-   until the opening has been said (rail.js) or the player skips it. */
-export function beginStage(i, opening) {
+/* seconds each line of the opening may wait for the one before it, and for its clip to load */
+const OPENING_TTL = { title: 5, stage: 8, radio: 14 };
+
+/* The walk waits until the opening has been said (rail.js) or the player skips it. fresh: a new game, started from
+   the title, in which the announcer says the game's name first. */
+export function beginStage(i, fresh) {
   sfxHush(); loadStage(i);
   game.stage = i; game.mode = 'play'; game.paused = false; game.score0 = game.score; game.combo = 0; game.invuln = 0; game.vig = 0; game.shake = 0;
   game.stats = newStats(); pl.reload = 0; pl.held = false;
   railStart(STAGES[i].rail);
   $('stageLbl').textContent = (i + 1) + '/' + STAGES.length + ' · ' + STAGES[i].name;
-  const lines = ['stage.' + (i + 1), 'radio.s' + (i + 1)];
-  game.opening = opening ? ['title', ...lines] : null;
-  game.hudDirty = true; show(null); banner(STAGES[i].name, STAGES[i].card, opening ? 7000 : 2200);
   // the announcer names the stage, then port control comes on the radio
-  voiceHush(); if (opening) say('title', { ttl: 5 });
-  say(lines[0], { ttl: 8 }); say(lines[1], { ttl: 14 });
+  game.opening = [...(fresh ? ['title'] : []), 'stage.' + (i + 1), 'radio.s' + (i + 1)];
+  game.hudDirty = true; show(null); banner(STAGES[i].name, STAGES[i].card, fresh ? 4500 : 2200);
+  voiceHush();
+  for (const id of game.opening) say(id, { ttl: OPENING_TTL[id.split('.')[0]] });
 }
 
-/* A click or a key during the opening. Not in the first moment: that is the second half of a double click on Start. */
+/* A click or a key during the opening. Not in the first moment: that is the second half of a double click on the
+   button that started the stage. */
 export function skipOpening() { if (rail.hold > .6) voiceHush(); }
 
 export function retryStage() {

@@ -147,6 +147,16 @@ try {
   await click('#fx'); await sleep(.2);
   av = await voice();
   ok(waits && av.speaking === null && av.queue.length === 0 && !(await run('sodiumQuay.state().opening')) && (await run(`document.querySelectorAll('#ammo .off').length`)) === 0, 'a click skips the opening and fires no shot', `${av.speaking}, then ${av.queue.join(' ')}`);
+
+  // ---- the next stage and a retry wait for their opening too
+  await run('sodiumQuay.clear()'); await sleep(.2);
+  await click('#next');
+  const next = await opening(page);
+  ok(next.ids === 'stage.2 radio.s2' && next.waited, 'the next stage waits for its opening', next.ids);
+  await run('sodiumQuay.die()'); await sleep(.2);
+  await click('#retry');
+  const again = await opening(page);
+  ok(again.ids === 'stage.2 radio.s2' && again.waited, 'a retry waits for its opening', again.ids);
   await run('sodiumQuay.title()'); await sleep(.3);
 
   // ---- a cut line takes the radio's static with it, and its caption goes at once
