@@ -230,6 +230,9 @@ export function say(key, o = {}) {
   pump();
 }
 
+/* Is one of these lines being said, or waiting for its turn? Not when the sound is off: nobody hears them. */
+export const saying = ids => !AU.muted && (!!cur && ids.includes(cur.id) || queue.some(e => ids.includes(e.id)));
+
 function hushMain() {
   queue.length = 0;
   if (cur) { const s = cur; cur = null; s.stop(); }

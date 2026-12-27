@@ -2,6 +2,17 @@
 
 Working notes for the next session. Not documentation: the README has that.
 
+## The opening waits, and the heat sight fades out (built 2026-12-27)
+
+André: "make sure initial spoken audio length (when starting new game), ends before actual game begins. also, make transition of heat vision to normal vision less disruptive."
+
+- **Opening.** The voices ended 12.8 s after Start, and the first raiders came at 4.1 s. Now the camera stands at its first stop until the voices have ended (`game.opening`, `railUpdate` in `src/rail.js`); the walk starts then, and the raiders come 1.8 s later. Claude's choices: a click, a tap, Space or Enter skips the opening, and there is no shooting during it, so a skip is not a missed shot.
+- Only a new game waits. A retry, and stages 2 and 3, start as before, with about 10 s of voices over the first wave: he asked about the new game. To make them wait too, set `game.opening` for them in `beginStage` (`src/flow.js`).
+- **Heat sight.** It ended with 1.5 s of rising static and then a cut in one frame. Now both views are drawn for the last 1.5 s and the screen blends from one to the other, without static. The switch-off sound comes as the fade starts. The switch-on is as it was: a cut with a short burst of static.
+- Measured in headless Chrome as the mean change of a pixel from one frame to the next (0 to 255): the static rose from 5 to 37 and the cut was 50; now it stays at about 5 or below, but for camera shake.
+
+Not checked: by hand, or on a phone, where the fade draws the scene twice for 1.5 s.
+
 ## High scores (built 2026-12-22)
 
 André asked for a leaderboard in `localStorage`. Before this the game kept one number, the best score. How it works is in `README.md` and at the top of `src/scores.js`.

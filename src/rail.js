@@ -4,9 +4,15 @@ import { game, pl, rail, hooks } from './state.js';
 import { spawnFigure, figGone } from './figures.js';
 import { spawnBoss } from './boss.js';
 import { sfx } from './audio.js';
+import { saying } from './voice.js';
+import { bannerHide } from './ui.js';
 
 /* The camera walk. rail.phase is 'move' (walking to node i), 'hold' (standing at node i
    until its wave is cleared), or 'done'. Node format: see stages.js. */
+
+/* A new game stands at its first node until the opening has been said. This many seconds is the longest it
+   waits, in case the browser holds the sound and the lines never end. */
+const OPENING_MAX = 20;
 
 export function startWave(n) {
   const w = { left: 0, t: 0, pass: !!n.pass, figs: [] };
@@ -43,13 +49,17 @@ export function railUpdate(dt) {
     }
   } else if (rail.phase === 'hold') {
     rail.hold += dt;
+    if (game.opening && (rail.hold > OPENING_MAX || !saying(game.opening))) {
+      game.opening = null; game.hudDirty = true;
+      bannerHide(Math.max(0, 2.2 - rail.hold) * 1000);   // after an early skip, not over the first raiders
+    }
     const n = rail.nodes[rail.i], w = rail.wave;
     if (w) {
       w.t += dt;
       // safety net: after 45 s any raider still up retreats, so a wave can never block the game
       if (w.t > 45 && w.left > 0) for (const e of w.figs) if (e.alive && e.hostile && e.state !== 'dying') figGone(e);
     }
-    const done = (!w || w.pass || w.left <= 0) && (!n.boss || game.bossDead);
+    const done = !game.opening && (!w || w.pass || w.left <= 0) && (!n.boss || game.bossDead);
     if (done && rail.hold >= (n.wait || (w && !w.pass ? .7 : .05))) railNext();
   }
 }

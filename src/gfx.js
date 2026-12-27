@@ -30,20 +30,22 @@ export const flash = new T.PointLight(0xffc878, 0, 34, 2); scene.add(flash);
 /* ---- the low-resolution screen
    The 3D view is drawn about LINES pixels high into a texture, then copied to the canvas with
    every pixel a sharp square. The copy also dithers the colours down to 15 bits, and paints the
-   heat sight: there, the scene arrives in greys (see assets.js) and becomes heat-camera colours. */
+   heat sight: there, the scene arrives in greys (see assets.js) and becomes heat-camera colours.
+   While the heat sight fades out, the scene is drawn twice, as each view sees it, and the copy blends the two. */
 const LINES = 240;
 /* The title's sign shows the view in a window, a wide strip: fewer lines there. */
 const WIN_LINES = 88;
-const low = new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+const target = () => new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+const low = target(), hot = target();
 const post = new T.ShaderMaterial({
   depthTest: false, depthWrite: false,
   uniforms: {
-    tMap: { value: low.texture }, uRes: { value: new T.Vector2(4, 4) }, uCrop: { value: new T.Vector2(1, 1) },
+    tMap: { value: low.texture }, tHeat: { value: hot.texture }, uRes: { value: new T.Vector2(4, 4) }, uCrop: { value: new T.Vector2(1, 1) },
     uHeat: { value: 0 }, uNoise: { value: 0 }, uTime: { value: 0 }
   },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tMap; uniform vec2 uRes, uCrop; uniform float uHeat, uNoise, uTime;
+    uniform sampler2D tMap, tHeat; uniform vec2 uRes, uCrop; uniform float uHeat, uNoise, uTime;
     varying vec2 vUv;
     float b2(vec2 a) { a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
     float bayer(vec2 a) { return b2(.5 * a) * .25 + b2(a); }
@@ -59,11 +61,11 @@ const post = new T.ShaderMaterial({
     void main() {
       vec2 p = floor(vUv * uCrop * uRes);
       vec3 c = texture2D(tMap, (p + .5) / uRes).rgb;
-      if (uHeat > .5) {
-        float l = dot(c, vec3(.30, .59, .11));
+      if (uHeat > 0.) {
+        float l = dot(texture2D(tHeat, (p + .5) / uRes).rgb, vec3(.30, .59, .11));
         l += (hash(p + fract(uTime) * 61.) - .5) * (.035 + uNoise * .6);
         l *= 1. - .07 * mod(p.y, 2.);
-        c = ramp(clamp(l, 0., 1.));
+        c = mix(c, ramp(clamp(l, 0., 1.)), uHeat);
       }
       c = floor(c * 31. + bayer(p)) / 31.;
       gl_FragColor = vec4(c, 1.);
@@ -72,15 +74,17 @@ const post = new T.ShaderMaterial({
 const postScene = new T.Scene(), postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const quad = new T.Mesh(new T.PlaneGeometry(2, 2), post); quad.frustumCulled = false; postScene.add(quad);
 
-/* Draw one frame. noise (0..1) adds static to the heat sight. */
-export function render(time, noise) {
-  post.uniforms.uTime.value = time % 64; post.uniforms.uNoise.value = noise || 0;
+/* Draw one frame. heat: how much of the heat sight shows, 0 (none) to 1 (all). noise (0..1) adds static to it. */
+export function render(time, heat, noise) {
+  post.uniforms.uTime.value = time % 64; post.uniforms.uHeat.value = heat; post.uniforms.uNoise.value = noise || 0;
   if (win.w < 2 || win.h < 2) { renderer.setRenderTarget(null); renderer.clear(); return; }   // the window is hidden
-  renderer.setRenderTarget(low); renderer.render(scene, camera);
+  if (heat > 0) { heatView(true); renderer.setRenderTarget(hot); renderer.render(scene, camera); }
+  if (heat < 1) { heatView(false); renderer.setRenderTarget(low); renderer.render(scene, camera); }
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 
-/* Switch the heat sight on or off. Stages set the sky and fog, so switch it off before loading one. */
+/* Make the scene look as the heat sight sees it, or as normal. render() does this for each view it draws.
+   Stages set the sky and fog, so switch it off before loading one. */
 let heatSave = null;
 export function heatView(on) {
   if (on === !!heatSave) return;
@@ -92,7 +96,6 @@ export function heatView(on) {
   } else {
     scene.fog.color.setHex(heatSave.c); scene.background.setHex(heatSave.c); scene.fog.density = heatSave.d; heatSave = null;
   }
-  post.uniforms.uHeat.value = on ? 1 : 0;
 }
 
 /* K = screen pixels per low-resolution pixel */
@@ -120,7 +123,7 @@ export function resize() {
   // each low-resolution pixel covers a whole number of screen pixels, so they all look the same size
   const cw = Math.max(1, Math.round(win.w * view.DPR)), ch = Math.max(1, Math.round(win.h * view.DPR));
   const k = Math.max(1, Math.round(ch / (winEl ? WIN_LINES : LINES))), lw = Math.ceil(cw / k), lh = Math.ceil(ch / k);
-  view.K = k; low.setSize(lw, lh); post.uniforms.uRes.value.set(lw, lh); post.uniforms.uCrop.value.set(cw / (lw * k), ch / (lh * k));
+  view.K = k; low.setSize(lw, lh); hot.setSize(lw, lh); post.uniforms.uRes.value.set(lw, lh); post.uniforms.uCrop.value.set(cw / (lw * k), ch / (lh * k));
   camera.aspect = cw / ch;
   // keep roughly the same horizontal view on every screen shape, and in the window whatever its shape
   camera.fov = clamp(2 * Math.atan(Math.tan(46 * Math.PI / 180) / camera.aspect) * 180 / Math.PI, winEl ? 9 : 56, winEl ? 50 : 100);

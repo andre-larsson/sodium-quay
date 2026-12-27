@@ -4,7 +4,7 @@ import { game, pl } from './state.js';
 import { AU, audioInit, audioPause, sfx } from './audio.js';
 import { say, announcerMode, setAnnouncer } from './voice.js';
 import { shoot, startReload } from './combat.js';
-import { toTitle, newGame, retryStage, nextStage, setPause, setMute } from './flow.js';
+import { toTitle, newGame, retryStage, nextStage, skipOpening, setPause, setMute } from './flow.js';
 
 /* Pointer, keyboard and button wiring. The overlay canvas takes the aiming and shooting. */
 
@@ -18,6 +18,8 @@ fxc.addEventListener('pointerdown', e => {
   setPtr(e);
   if (game.mode !== 'play' || game.paused) return;
   e.preventDefault(); audioInit();
+  // no shots while the opening is being said: a click skips it
+  if (game.opening) { skipOpening(); return; }
   if (e.button === 2) { startReload(); return; }
   if (e.button !== 0) return;
   pl.held = true; shoot();
@@ -31,6 +33,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') { setPause(!game.paused); e.preventDefault(); }
   else if (game.paused) return;
+  else if (game.opening && (k === ' ' || k === 'enter')) { skipOpening(); e.preventDefault(); }
   else if (k === 'r' || k === ' ') { startReload(); e.preventDefault(); }
   else if (k === 'm') setMute(!AU.muted);
 });

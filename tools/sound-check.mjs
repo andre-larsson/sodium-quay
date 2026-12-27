@@ -56,14 +56,21 @@ try {
     try { await page.until(`(m => m && m.cue === '${want}')(sodiumQuay.sound().music)`, seconds); ok(true, `music cue ${want}`); }
     catch { ok(false, `music cue ${want}`, 'is ' + JSON.stringify((await run('sodiumQuay.sound().music') || {}).cue)); }
   };
-  // Start: the game's name, the stage, then the radio
-  const spoken = async (pg, seconds) => { const seen = []; for (let i = 0; i < seconds * 10; i++) { const id = await pg.run('sodiumQuay.sound().voice.speaking'); if (id && seen[seen.length - 1] !== id) seen.push(id); await sleep(.1); } return seen; };
-  const opening = spoken(page, 11);
+  // Start: the game's name, the stage, then the radio, and the game waits until they have been said
+  const opening = async pg => {
+    const ids = [];
+    for (const t0 = Date.now(); Date.now() - t0 < 22000; await sleep(.1)) {
+      const s = await pg.run('({ id: sodiumQuay.sound().voice.speaking, node: sodiumQuay.state().node })');
+      if (s.id && ids[ids.length - 1] !== s.id) ids.push(s.id);
+      if (s.node > 0) return { ids: ids.filter(id => !id.startsWith('diff.')).join(' '), waited: !s.id };   // a difficulty button's own line may still be ending
+    }
+    return { ids: ids.join(' '), waited: false };
+  };
   await click('#start');
-  await cue('combat');   // the first stop of stage 1 has a wave
-  const seen = await opening;
-  const said = seen.filter(id => !id.startsWith('diff.')).join(' ');   // the difficulty button's own line may still be ending
-  ok(said === 'title stage.1 radio.s1', 'Start: the name, the stage, then the radio', said);
+  const first = await opening(page);
+  ok(first.ids === 'title stage.1 radio.s1', 'Start: the name, the stage, then the radio', first.ids);
+  ok(first.waited, 'the walk starts when the opening has been said');
+  await cue('combat');   // the first wave
   await run(`sodiumQuay.go(0, 1)`);
   const st = await run('sodiumQuay.state()');
   await cue(st.left > 0 ? 'combat' : 'patrol');
@@ -133,6 +140,14 @@ try {
   ok(av.speaking === 'clear' && av.queue.length === 1 && /^holdfire\.\d$/.test(av.queue[0]), 'a dock worker hit: one of its lines, queued once', `${av.speaking}, then ${av.queue.join(' ')}`);
   await run('sodiumQuay.hush()');
   await click('#quit2'); await sleep(.3);
+
+  // ---- a click during the opening skips it, and is not a shot
+  await click('#start'); await sleep(1);
+  const waits = await run('sodiumQuay.state().opening');
+  await click('#fx'); await sleep(.2);
+  av = await voice();
+  ok(waits && av.speaking === null && av.queue.length === 0 && !(await run('sodiumQuay.state().opening')) && (await run(`document.querySelectorAll('#ammo .off').length`)) === 0, 'a click skips the opening and fires no shot', `${av.speaking}, then ${av.queue.join(' ')}`);
+  await run('sodiumQuay.title()'); await sleep(.3);
 
   // ---- a cut line takes the radio's static with it, and its caption goes at once
   await run(`sodiumQuay.say('radio.s1', { cut: true })`); await sleep(1);
@@ -244,10 +259,9 @@ try {
   const fresh = await open(base + '?debug=1');
   try {
     await fresh.until('!!window.sodiumQuay', 15);
-    const first = spoken(fresh, 12);
     await fresh.run(`(el => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.click(); })(document.getElementById('start'))`);
-    const got = (await first).join(' ');
-    ok(got === 'title stage.1 radio.s1' && fresh.errors.length === 0, 'Start as the first click: the name, the stage, then the radio', got + (fresh.errors.length ? ' | ' + fresh.errors[0] : ''));
+    const got = await opening(fresh);
+    ok(got.ids === 'title stage.1 radio.s1' && got.waited && fresh.errors.length === 0, 'Start as the first click: the name, the stage, then the radio', got.ids + (fresh.errors.length ? ' | ' + fresh.errors[0] : ''));
     // the announcer setting is still there after the page is loaded again
     await fresh.run(`document.querySelector('#title .ann[data-a="intro"]').click(); location.reload()`);
     await sleep(1); await fresh.until('!!window.sodiumQuay && document.readyState === "complete"', 15);

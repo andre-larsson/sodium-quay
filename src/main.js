@@ -1,7 +1,7 @@
 import './style.css';
-import { renderer, camera, resize, render, heatView } from './gfx.js';
-import { game, pl, world, rail, WEAP, HEAT_TIME, mult } from './state.js';
-import { $ } from './util.js';
+import { renderer, camera, resize, render } from './gfx.js';
+import { game, pl, world, rail, WEAP, HEAT_TIME, HEAT_FADE, mult } from './state.js';
+import { $, smooth } from './util.js';
 import { sfx } from './audio.js';
 import { musicFollow } from './music.js';
 import { fxUpdate, snowUpdate } from './effects.js';
@@ -29,7 +29,7 @@ function frame(ts) {
     if (game.mode === 'play') {
       pl.cool = Math.max(0, pl.cool - dt); pl.kick = Math.max(0, pl.kick - dt * 6);
       game.invuln = Math.max(0, game.invuln - dt); game.vig = Math.max(0, game.vig - dt * 1.6);
-      if (game.heat > 0) { game.heat = Math.max(0, game.heat - dt); if (game.heat <= 0) sfx.heatOff(); }
+      if (game.heat > 0) { const h = game.heat; game.heat = Math.max(0, h - dt); if (h > HEAT_FADE && game.heat <= HEAT_FADE) sfx.heatOff(); }
       if (pl.reload > 0) { pl.reload -= dt; if (pl.reload <= 0) finishReload(); }
       railUpdate(dt);
     }
@@ -44,10 +44,10 @@ function frame(ts) {
     fxUpdate(dt); snowUpdate(dt);
   }
   soundtrack(game.time - t0);
-  // the heat sight: on while its timer runs, with static as it switches on and as it runs out
+  // the heat sight: on while its timer runs, with a burst of static as it switches on; it fades out as the timer ends
   const heat = game.mode === 'play' ? game.heat : 0;
-  heatView(heat > 0 || game.mode === 'title'); heatDraw(heat);
-  render(game.time, heat > 0 ? Math.max(1 - (HEAT_TIME - heat) / .3, 1 - heat / 1.5, 0) : 0);
+  heatDraw(heat);
+  render(game.time, game.mode === 'title' ? 1 : smooth(Math.min(1, heat / HEAT_FADE)), heat > 0 ? Math.max(1 - (HEAT_TIME - heat) / .3, 0) : 0);
   drawFx(game.paused ? 0 : dt);
 }
 

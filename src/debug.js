@@ -36,7 +36,7 @@ import { musicState, musicForce, musicHeld } from './music.js';
                                a cue of null is silence, and music() gives it back to the game */
 window.sodiumQuay = {
   go(stage, node) {
-    newGame(stage);
+    newGame(stage); game.opening = null;   // the opening is said, but the game does not wait for it
     const n = STAGES[stage].rail[node];
     rail.i = node; rail.pos.set(n.p[0], EYE, n.p[1]); rail.look.fromArray(n.l); rail.phase = 'hold'; rail.hold = 0;
     if (n.boss) spawnBoss(n);
@@ -144,6 +144,6 @@ window.sodiumQuay = {
 
   state: () => ({
     mode: game.mode, stage: game.stage, node: rail.i, phase: rail.phase, score: game.score, health: game.health, time: game.time,
-    ents: world.ents.filter(e => e.alive).length, left: rail.wave ? rail.wave.left : null
+    ents: world.ents.filter(e => e.alive).length, left: rail.wave ? rail.wave.left : null, opening: !!game.opening
   })
 };

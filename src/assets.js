@@ -222,6 +222,9 @@ export function signTex(txt, fg, bg) {
    shader in gfx.js then turns that grey into heat-camera colours. A heat below 0 hides the material. */
 const heatList = [];
 let heatOn = false;
+/* Stands in for a glow map in the heat sight. A material that lost its map would need another shader, and the
+   view switches every frame while the sight fades out. */
+const WHITE = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.needsUpdate = true;
 
 function toHeat(h) {
   const m = h.m;
@@ -229,7 +232,7 @@ function toHeat(h) {
   if (h.heat > 0) {
     if (m.emissive) {
       m.color.setScalar(h.heat * .3); m.emissive.setScalar(h.heat * .8);
-      if (m.emissiveMap) { h.em = m.emissiveMap; m.emissiveMap = null; m.needsUpdate = true; }
+      if (m.emissiveMap) { h.em = m.emissiveMap; m.emissiveMap = WHITE; }
     } else m.color.setScalar(h.heat);
   } else {
     const c = m.color; m.color.setScalar(.04 + .12 * (c.r * .3 + c.g * .59 + c.b * .11));
@@ -241,7 +244,7 @@ function fromHeat(h) {
   const m = h.m;
   m.visible = true; m.color.setHex(h.c);
   if (m.emissive) m.emissive.setHex(h.e);
-  if (h.em) { m.emissiveMap = h.em; h.em = null; m.needsUpdate = true; }
+  if (h.em) { m.emissiveMap = h.em; h.em = null; }
 }
 
 /* Give a material a heat. mat() does this for the materials it makes. */

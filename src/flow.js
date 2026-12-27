@@ -1,5 +1,5 @@
 import { $ } from './util.js';
-import { game, pl, world, hooks, DIFF, newStats } from './state.js';
+import { game, pl, world, rail, hooks, DIFF, newStats } from './state.js';
 import { audioPause, audioMute, sfxHush } from './audio.js';
 import { say, voiceHush } from './voice.js';
 import { entRemove } from './world.js';
@@ -45,18 +45,24 @@ export function newGame(stage) {
   game.aimK = d.aim; game.maxHealth = game.health = d.hp; game.score = 0; game.run = Date.now(); setWeapon('pistol'); beginStage(stage, true);
 }
 
-/* opening: a new game, started from the title. The announcer says the game's name first. */
+/* opening: a new game, started from the title. The announcer says the game's name first, and the walk waits
+   until the opening has been said (rail.js) or the player skips it. */
 export function beginStage(i, opening) {
   sfxHush(); loadStage(i);
   game.stage = i; game.mode = 'play'; game.paused = false; game.score0 = game.score; game.combo = 0; game.invuln = 0; game.vig = 0; game.shake = 0;
   game.stats = newStats(); pl.reload = 0; pl.held = false;
   railStart(STAGES[i].rail);
   $('stageLbl').textContent = (i + 1) + '/' + STAGES.length + ' · ' + STAGES[i].name;
-  game.hudDirty = true; show(null); banner(STAGES[i].name, STAGES[i].card, 2200);
+  const lines = ['stage.' + (i + 1), 'radio.s' + (i + 1)];
+  game.opening = opening ? ['title', ...lines] : null;
+  game.hudDirty = true; show(null); banner(STAGES[i].name, STAGES[i].card, opening ? 7000 : 2200);
   // the announcer names the stage, then port control comes on the radio
   voiceHush(); if (opening) say('title', { ttl: 5 });
-  say('stage.' + (i + 1), { ttl: 8 }); say('radio.s' + (i + 1), { ttl: 14 });
+  say(lines[0], { ttl: 8 }); say(lines[1], { ttl: 14 });
 }
+
+/* A click or a key during the opening. Not in the first moment: that is the second half of a double click on Start. */
+export function skipOpening() { if (rail.hold > .6) voiceHush(); }
 
 export function retryStage() {
   game.score = game.score0; game.health = game.maxHealth; setWeapon('pistol'); beginStage(game.stage);

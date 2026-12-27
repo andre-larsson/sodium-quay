@@ -30,6 +30,7 @@ export function statRows(el, rows) {
 /* Redraw the DOM HUD. Runs only when game.hudDirty is set. */
 export function hudDraw() {
   game.hudDirty = false;
+  $('skip').hidden = !game.opening;
   $('score').textContent = String(game.score).padStart(6, '0');
   const c = $('combo'), mu = mult(); c.textContent = '×' + mu; c.classList.toggle('x1', mu === 1);
   const h = $('health'); let s = '';
