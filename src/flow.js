@@ -1,6 +1,6 @@
 import { $ } from './util.js';
 import { game, pl, world, rail, hooks, DIFF, newStats } from './state.js';
-import { audioPause, audioMute, sfxHush } from './audio.js';
+import { AU, audioPause, audioMute, sfxHush, startAmbience } from './audio.js';
 import { say, voiceHush } from './voice.js';
 import { entRemove } from './world.js';
 import { banner } from './ui.js';
@@ -54,7 +54,8 @@ export function beginStage(i, fresh) {
   sfxHush(); loadStage(i);
   game.stage = i; game.mode = 'play'; game.paused = false; game.score0 = game.score; game.combo = 0; game.invuln = 0; game.vig = 0; game.shake = 0;
   game.stats = newStats(); pl.reload = 0; pl.held = false;
-  railStart(STAGES[i].rail);
+  railStart(STAGES[i]);
+  startAmbience(STAGES[i].ambience);
   $('stageLbl').textContent = (i + 1) + '/' + STAGES.length + ' · ' + STAGES[i].name;
   // the announcer names the stage, then port control comes on the radio
   game.opening = [...(fresh ? ['title'] : []), 'stage.' + (i + 1), 'radio.s' + (i + 1)];
@@ -115,6 +116,6 @@ export function setPause(p) {
 }
 
 export function setMute(m) {
-  audioMute(m);
+  if (m !== AU.muted) audioMute(m);
   $('bMute').firstChild.textContent = m ? 'Sound off ' : 'Sound on ';
 }

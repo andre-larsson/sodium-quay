@@ -34,7 +34,7 @@ export const overlay = { tracers: [], popups: [], marks: [] };
 
 /* the camera walk; see rail.js */
 export const rail = {
-  nodes: [], i: 0, phase: 'idle', t: 0, dur: 1, hold: 0, walk: 0, wave: null,
+  nodes: [], footing: 'snow', i: 0, phase: 'idle', t: 0, dur: 1, hold: 0, walk: 0, wave: null,
   fp: new V3(), fl: new V3(), tp: new V3(), tl: new V3(), pos: new V3(), look: new V3()
 };
 

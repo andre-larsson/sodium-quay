@@ -1,6 +1,7 @@
 import SCRIPT from '../talk/script.txt?raw';
 import { $ } from './util.js';
-import { AU, onAudio, place, strip, nz, tn } from './audio.js';
+import { game } from './state.js';
+import { AU, onAudio, ambienceRadio, place, strip, nz, tn } from './audio.js';
 
 /* Spoken lines. The words, the speakers and the ids are in talk/script.txt; tools/talk.py packs each line as a
    clean clip, public/talk/<id>.mp3, voiced by Fish Audio Drama 3 or by Kokoro (the script says which speaker is
@@ -159,7 +160,7 @@ function play(id, s) {
 
 /* ---- the announcer and the radio */
 const queue = [], said = {};
-let cur = null, capTimer = 0;
+let cur = null, capUntil = 0;
 
 /* How much the announcer says: 'default', only the game's name and the stage as a stage starts, or 'full', every
    call (André, 2026-12-21: the Drama 3 announcer is "a bit too much"; he asked for this setting). It holds for
@@ -187,10 +188,14 @@ export function setAnnouncer(mode) {
 /* Show the radio's words, or take them away: after a moment when the line has ended, at once when it was cut. */
 function caption(text, atOnce) {
   const el = $('radio'); if (!el) return;
-  clearTimeout(capTimer);
+  capUntil = 0;
   if (text) { el.lastElementChild.textContent = text; el.hidden = false; }
   else if (atOnce) el.hidden = true;
-  else capTimer = setTimeout(() => { el.hidden = true; }, 700);
+  else capUntil = game.time + .7;
+}
+
+export function captionUpdate() {
+  if (capUntil && game.time >= capUntil) caption(null, true);
 }
 
 function pump() {
@@ -203,11 +208,12 @@ function pump() {
     const P = PROFILE[LINES[e.id].who], p = play(e.id), me = cur = { id: e.id, stop: p.stop };
     said[e.key] = c.currentTime;
     AU.duck.gain.setTargetAtTime(P.duck || 1, c.currentTime, .04);
+    ambienceRadio(P.radio || false);
     if (P.radio) caption(LINES[e.id].text);
     p.src.onended = () => {
       if (cur !== me) return;
       cur = null; AU.duck.gain.setTargetAtTime(1, c.currentTime, .25);
-      if (P.radio) caption(null);
+      if (P.radio) { ambienceRadio(false); caption(null); }
       pump();
     };
     return;
@@ -237,6 +243,7 @@ function hushMain() {
   queue.length = 0;
   if (cur) { const s = cur; cur = null; s.stop(); }
   if (AU.duck) AU.duck.gain.setTargetAtTime(1, AU.ctx.currentTime, .1);
+  ambienceRadio(false);
   caption(null, true);
 }
 

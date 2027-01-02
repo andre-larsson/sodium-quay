@@ -15,6 +15,7 @@ import { container, stack, backStack, crate, barrier, drum, supply, lampHead, la
      t     seconds for the move to this node (default: from the distance)
      wait  seconds to stand here when there is no wave
      w     the wave: spawn specs, see figures.js. The walk goes on when every raider is down.
+     cue   soundscape change on the walk to this node
      boss  1 = the gunboat appears here
      crew  with boss: two lists of spawn specs, the raiders that come onto the pier as the gunboat's health
            falls below two thirds and below one third (boss.js)
@@ -58,9 +59,9 @@ function buildYard() {
 function buildShed() {
   ground(0x30393e, 300);
   const R = rng(21), wall = 0x1c2428;
-  const wm = { map: tiled(grainTex, 12, 3) };
+  const wm = { surface: 'concrete', map: tiled(grainTex, 12, 3) };
   box(.5, 10, 90, wall, -15.25, 0, -35, wm); box(.5, 10, 90, wall, 15.25, 0, -35, wm);
-  box(31, 10, .5, wall, 0, 0, -76.25); box(31, 10, .5, wall, 0, 0, 8.25); box(31, .4, 90, 0x12181b, 0, 10, -35);
+  box(31, 10, .5, wall, 0, 0, -76.25, { surface: 'concrete' }); box(31, 10, .5, wall, 0, 0, 8.25, { surface: 'concrete' }); box(31, .4, 90, 0x12181b, 0, 10, -35);
   for (let z = -5; z > -76; z -= 10) box(30, .3, .3, 0x2a3439, 0, 8.6, z, { solid: false });
   for (let z = 2; z > -58; z -= 6) { box(.12, .02, 3, 0x8a6a2a, -3.9, .005, z, { solid: false }); box(.12, .02, 3, 0x8a6a2a, 3.9, .005, z, { solid: false }); }
   // rows of wrapped pallet loads either side of the aisle; a height of 0 is a gap
@@ -68,8 +69,8 @@ function buildShed() {
   const LH = [2, 3, 2, 1, 2, 0, 0, 2, 1, 1, 2, 2, 0, 0, 3, 1, 1, 2, 3, 0, 0, 2];
   const RH = [1, 2, 3, 2, 2, 2, 0, 0, 2, 1, 3, 2, 2, 0, 0, 2, 2, 1, 3, 2, 0, 0];
   const LC = [0xcfd6d8, 0xb89868, 0x8fa7b3];
-  const load = (x, z, h) => { for (let i = 0; i < h; i++) box(2, 1.25, 2.16, 0, x, i * 1.25, z, { mat: mat(LC[Math.floor(R() * 3)], { map: wrapTex }) }); };
-  const tall = (x, z) => box(2, 3.75, 2.16, 0, x, 0, z, { mat: mat(LC[Math.floor(R() * 3)], { map: wrapTex }) });
+  const load = (x, z, h) => { for (let i = 0; i < h; i++) box(2, 1.25, 2.16, 0, x, i * 1.25, z, { surface: 'wood', mat: mat(LC[Math.floor(R() * 3)], { map: wrapTex }) }); };
+  const tall = (x, z) => box(2, 3.75, 2.16, 0, x, 0, z, { surface: 'wood', mat: mat(LC[Math.floor(R() * 3)], { map: wrapTex }) });
   for (let k = -3; k <= 21; k++) { load(-5.2, Zk(k), k < 0 ? 2 : LH[k]); load(5.2, Zk(k), k < 0 ? 2 : RH[k]); tall(-7.5, Zk(k)); tall(7.5, Zk(k)); }
   for (let z = 2; z > -58; z -= 4) { box(1.4, 8, 3.8, 0, -13, 0, z, { mat: mat(0x3a4a55, { map: ribTex }) }); box(1.4, 8, 3.8, 0, 13, 0, z, { mat: mat(0x3a4a55, { map: ribTex }) }); }
   forklift(3, -10);
@@ -87,7 +88,7 @@ function buildShed() {
   sign('BONDED GOODS', 6, 1, 6, 6.7, -60.18, 0, '#ffb238', '#2f3b42');
   // roller door to the pier
   box(7, 5, .3, 0, 0, 0, -75.9, { mat: mat(0x55666f, { map: ribTex }) }); sign('PIER →', 4, 1.3, 0, 5.9, -75.95, 0);
-  box(2.4, 1.2, 1.6, 0, -9, 0, -70, { mat: mat(0xb08a55, { map: crateTex }) }); box(2.4, 1.2, 1.6, 0, 9.5, 0, -71, { mat: mat(0xb08a55, { map: crateTex }) });
+  box(2.4, 1.2, 1.6, 0, -9, 0, -70, { surface: 'wood', mat: mat(0xb08a55, { map: crateTex }) }); box(2.4, 1.2, 1.6, 0, 9.5, 0, -71, { surface: 'wood', mat: mat(0xb08a55, { map: crateTex }) });
   drum(2.8, -44.2); drum(3.5, -45);
   supply(3.3, -22.5, 'auto'); supply(-3.2, -52, 'med'); supply(3.3, -39.5, 'thermal');
 }
@@ -95,9 +96,9 @@ function buildShed() {
 function buildPier() {
   const R = rng(33);
   const sea = new T.Mesh(PLANE, mat(0x0b2a35, { em: .45 })); sea.scale.set(700, 700, 1); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -1.2, -40);
-  sea.userData.water = true; world.G.add(sea); world.solids.push(sea);
+  sea.userData.surface = 'water'; world.G.add(sea); world.solids.push(sea);
   // the pier deck: x from -7 (sea side) to 9 (ship side)
-  box(16, 3, 96, 0x343e43, 1, -3, -38, { map: tiled(groundTex, 4, 24) });
+  box(16, 3, 96, 0x343e43, 1, -3, -38, { surface: 'concrete', map: tiled(groundTex, 4, 24) });
   box(.25, .02, 96, 0x8a6a2a, -6.6, .005, -38, { solid: false });
   for (let z = 6; z > -86; z -= 8) box(.5, .5, .5, 0x14191c, -6.3, 0, z);
   // ladder tops at the sea side, where the gunboat's raiders climb up (the crew of the last rail node)
@@ -125,7 +126,7 @@ function buildPier() {
   box(2.4, 2.5, 2.4, 0x35505e, 4.5, .5, -42.3); box(2, .7, .05, 0x9fdcea, 4.5, 2, -41.07, { solid: false, basic: 1 });
   box(2.6, .9, .9, 0x111417, 4.5, 0, -42.3); box(2.3, .9, 12, 0x171c1f, 4.5, 0, -50);
   box(2.44, .5, 12.6, 0x23292d, 4.5, .9, -50.1); container(4.5, 1.4, -50, false, 1, 12);
-  box(3, 2.4, 2, 0, -4.5, 0, -36, { mat: mat(0xb08a55, { map: crateTex }) });
+  box(3, 2.4, 2, 0, -4.5, 0, -36, { surface: 'wood', mat: mat(0xb08a55, { map: crateTex }) });
   lampPost(-6, -8, 1, 0); lampPost(8.4, -12, -1, 0); lampPost(-6, -48, 1, 0); lampPost(8.4, -58, -1, 0);
   farCrane(-70, -190, .4); farCrane(50, -180, -.3);
   glow(-70, 2.5, -120, 0x35ff9a, 3); glow(-45, 2.5, -150, 0xff4a3a, 3);
@@ -136,19 +137,19 @@ function buildPier() {
 
 /* env: [sky and fog colour, fog density, sky light, moon light, snow] */
 export const STAGES = [
-  { name: 'Quay 7', card: 'Container yard · 02:40', env: [0x0d2029, .022, 1.3, .7, true], build: buildYard, rail: [
+  { name: 'Quay 7', card: 'Container yard · 02:40', env: [0x0d2029, .022, 1.3, .7, true], ambience: 'yard', footing: 'snow', build: buildYard, rail: [
     { p: [0, 0], l: [0, 1.6, -30], wait: 2 },
     { p: [0, -6], l: [0, 1.6, -30], w: [{ p: [-1.9, 0, -19.5], c: 'crate' }, { p: [2.4, 0, -24.8], from: [6, 0, -24.8], d: 1.2 }] },
     { p: [0, -16], l: [0, 1.8, -42], w: [{ p: [-4.7, 5.2, -43.4], roof: 1 }, { k: 'worker', from: [-6.2, 0, -31], to: [6.2, 0, -31], d: .8 }, { p: [1.9, 0, -36], c: 'bar', d: 1.6 }] },
     { p: [0, -30], l: [-1, 1.8, -52], w: [{ k: 'heavy', p: [-2.2, 0, -49.6], from: [-6.2, 0, -49.6] }, { p: [2.2, 0, -44], c: 'crate', d: .8 }, { p: [4.7, 5.2, -55.8], roof: 1, d: 1.5 }, { k: 'worker', p: [-2.6, 0, -40.5], c: 'bar', d: 2 }] },
     { p: [0, -46], l: [1, 1.9, -66], w: [{ k: 'thrower', p: [-2.2, 0, -64], c: 'crate' }, { p: [2.5, 0, -67.5], from: [7, 0, -69], d: 1 }, { p: [-2.5, 5.2, -75.1], roof: 1, d: 2 }] },
-    { p: [0, -60], l: [20, 1.6, -70.4], t: 2.4 },
+    { p: [0, -60], l: [20, 1.6, -70.4], t: 2.4, cue: 'turn' },
     { p: [3, -70.4], l: [30, 1.7, -70.4], w: [{ p: [12, 0, -72.2], c: 'crate' }, { p: [16, 0, -68.6], c: 'crate', d: .7 }, { p: [28.5, 5.2, -65.7], roof: 1, d: 1.4 }, { k: 'worker', from: [21.9, 0, -76.4], to: [21.9, 0, -64.4], d: 2 }] },
     { p: [18, -70.4], l: [40, 1.7, -70.4], w: [{ k: 'heavy', p: [38, 0, -69], from: [40.9, 0, -64.6], d: .5 }, { p: [30, 0, -72.6], c: 'bar' }, { k: 'thrower', p: [34, 0, -68.2], c: 'crate', d: 1.5 }, { p: [40.1, 5.2, -75.1], roof: 1, d: 2.5 }] },
     { p: [34, -70.4], l: [56, 2.2, -70.4], w: [{ k: 'heavy', p: [45.5, 0, -72.2], from: [46.3, 0, -76.3] }, { p: [53.3, 5.2, -65.7], roof: 1, d: 1 }, { p: [49, 0, -69.2], c: 'bar', d: .6 }, { p: [51.5, 0, -72], c: 'bar', d: 1.8 }, { k: 'worker', p: [43, 0, -67.6], c: 'bar', d: .3 }] },
     { p: [46, -70.4], l: [64, 3, -70.4] }
   ] },
-  { name: 'Shed C', card: 'Bonded warehouse · 02:52', env: [0x0e171b, .02, 1.1, .35, false], build: buildShed, rail: [
+  { name: 'Shed C', card: 'Bonded warehouse · 02:52', env: [0x0e171b, .02, 1.1, .35, false], ambience: 'shed', footing: 'concrete', build: buildShed, rail: [
     { p: [0, 2], l: [0, 1.6, -20], wait: 2 },
     { p: [0, -4], l: [0, 1.6, -24], w: [{ p: [-1.8, 0, -14.5], c: 'crate' }, { p: [2.6, 0, -18.3], from: [5.6, 0, -18.3], d: 1 }, { p: [-4.6, 1.25, -23.8], roof: 1, d: 2 }] },
     { p: [0, -14], l: [.5, 1.7, -34], w: [{ k: 'heavy', p: [-2.4, 0, -31.5], from: [-5.6, 0, -31.5] }, { p: [2.4, 0, -30], c: 'crate', d: 1 }, { p: [4.7, 3.75, -26], roof: 1, d: 2 }, { k: 'worker', p: [-2.6, 0, -37], c: 'crate', d: 1.5 }] },
@@ -157,13 +158,13 @@ export const STAGES = [
     { p: [0, -50], l: [0, 3.2, -62], w: [{ k: 'thrower', p: [-8.2, 3.4, -61.2], from: [-13, 3.4, -61.2] }, { p: [6, 3.4, -60.95], drop: 1.1, d: 1 }, { k: 'heavy', p: [3, 0, -57.5], from: [4, 0, -66], d: 1.5 }, { p: [-4, 0, -57.5], from: [-5, 0, -66], d: 2.5 }] },
     { p: [0, -55], l: [0, 1.8, -74] }
   ] },
-  { name: 'Pier end', card: 'Berth 3 · 03:05', env: [0x0c1d27, .018, 1.3, .75, true], build: buildPier, rail: [
+  { name: 'Pier end', card: 'Berth 3 · 03:05', env: [0x0c1d27, .018, 1.3, .75, true], ambience: 'pier', footing: 'deck', build: buildPier, rail: [
     { p: [0, 3], l: [0, 2, -20], wait: 2 },
     { p: [0, -4], l: [1, 2.4, -24], w: [{ p: [-2.2, 0, -15], c: 'crate' }, { p: [2.8, 0, -19], c: 'crate', d: .8 }, { p: [10.75, 6.5, -22], drop: 1.25, d: 1.6 }] },
     { p: [0, -14], l: [1.5, 2.6, -34], w: [{ k: 'thrower', p: [-3.4, 0, -30.5], from: [-6.45, 0, -31.3] }, { p: [10.75, 6.5, -30], drop: 1.25, d: .5 }, { p: [10.75, 6.5, -38], drop: 1.25, d: 2 }, { k: 'worker', p: [-1.6, 0, -27], c: 'bar', d: 1 }, { p: [2.6, 0, -30], c: 'bar', d: 1 }] },
     { p: [0, -28], l: [2, 2.6, -50], w: [{ p: [4.1, 4, -47], roof: 1 }, { p: [4.1, 4, -53], roof: 1, d: 1.5 }, { k: 'heavy', p: [-2, 0, -40], from: [-5, 0, -38.3], d: .5 }, { k: 'thrower', p: [10.75, 6.5, -46], drop: 1.25, d: 2.5 }] },
     { p: [-1, -42], l: [0, 2.4, -62], w: [{ p: [-3, 0, -52], c: 'crate' }, { p: [1, 0, -56], c: 'crate', d: .7 }, { k: 'heavy', p: [2.5, 0, -59.5], from: [4.5, 0, -57.6], d: 1.5 }, { p: [10.2, 10.25, -65], from: [10.4, 10.25, -71], d: 1 }, { k: 'worker', p: [-4, 0, -48], c: 'bar', d: .5 }] },
-    { p: [-2, -56], l: [-22, 1.2, -72], t: 2.6, boss: 1, crew: [
+    { p: [-2, -56], l: [-22, 1.2, -72], t: 2.6, cue: 'approach', boss: 1, crew: [
       [{ p: [-6.3, 0, -68.5], roof: 1, d: .4 }, { p: [-6.3, 0, -60.5], roof: 1, d: 1.8 }],
       [{ p: [-6.3, 0, -56.6], roof: 1, d: .4 }, { k: 'heavy', p: [-5, 0, -70.5], from: [-2.5, 0, -85], d: .8 }]
     ] }

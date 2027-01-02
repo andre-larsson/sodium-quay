@@ -27,10 +27,10 @@ export function backStack(R, x, z, alongX) {
   box(alongX ? 6 : 2.44, 7.8, alongX ? 2.44 : 6, 0, x, 0, z, { mat: mat(CONT_COL[Math.floor(R() * 7)], { map: ribTex }) });
 }
 
-export function crate(x, y, z, ry) { return box(1.3, 1.15, .8, 0, x, y, z, { mat: mat(0xb08a55, { map: crateTex }), ry }); }
+export function crate(x, y, z, ry) { return box(1.3, 1.15, .8, 0, x, y, z, { surface: 'wood', mat: mat(0xb08a55, { map: crateTex }), ry }); }
 
 export function barrier(x, y, z, ry) {
-  box(2, 1.02, .5, 0x9aa3a6, x, y, z, { ry, map: grainTex });
+  box(2, 1.02, .5, 0x9aa3a6, x, y, z, { ry, surface: 'concrete', map: grainTex });
   box(2.02, .2, .52, 0xffb238, x, y + .62, z, { ry, solid: false });
 }
 

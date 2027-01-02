@@ -8,7 +8,7 @@ import { spawnBoss } from './boss.js';
 import { headPos } from './figures.js';
 import { toScreen } from './hud.js';
 import { newGame, toTitle } from './flow.js';
-import { AU, sfx } from './audio.js';
+import { AU, sfx, ambienceCue, startAmbience, sfxHush } from './audio.js';
 import { say, bark, audition, voiceHush, voiceState, lineSeconds, LINES } from './voice.js';
 import { hurt, setWeapon } from './combat.js';
 import { musicState, musicForce, musicHeld } from './music.js';
@@ -39,6 +39,7 @@ window.sodiumQuay = {
     newGame(stage); game.opening = null;   // the opening is said, but the game does not wait for it
     const n = STAGES[stage].rail[node];
     rail.i = node; rail.pos.set(n.p[0], EYE, n.p[1]); rail.look.fromArray(n.l); rail.phase = 'hold'; rail.hold = 0;
+    if (n.cue === 'approach') ambienceCue(n.cue);
     if (n.boss) spawnBoss(n);
     rail.wave = n.w ? startWave(n) : null;
   },
@@ -95,6 +96,8 @@ window.sodiumQuay = {
     return o;
   },
 
+  ambience(kind) { if (kind) startAmbience(kind); else sfxHush(); },
+  ambienceCue,
   sfx, say, audition, lines: LINES, seconds: lineSeconds, music: musicForce, hush: voiceHush, title: toTitle,
   die() { game.health = 1; hurt(1, true); },
   weapon: setWeapon,
@@ -106,7 +109,7 @@ window.sodiumQuay = {
 
   levels(seconds = 2) {
     const c = AU.ctx; if (!c) return Promise.resolve(null);
-    const taps = { fx: AU.fx, vox: AU.vox, music: AU.duck, master: AU.lim }, m = {};
+    const taps = { ambience: AU.ambience, fx: AU.fx, vox: AU.vox, music: AU.duck, master: AU.lim }, m = {};
     for (const k in taps) { const a = c.createAnalyser(); a.fftSize = 1024; taps[k].connect(a); m[k] = { a, buf: new Float32Array(1024), peak: 0, sum: 0, n: 0 }; }
     return new Promise(done => {
       const iv = setInterval(() => {

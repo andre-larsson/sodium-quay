@@ -92,7 +92,20 @@ try {
   ok(true, 'resume lets it go');
 
   // ---- every sound effect runs
-  const fx = await run(`(() => { const bad = [], p = null; for (const k of Object.keys(sodiumQuay.sfx)) { try { const r = k === 'shot' ? ['pistol', 'auto', 'scatter'].map(w => sodiumQuay.sfx.shot(w)) : k === 'charge' ? sodiumQuay.sfx.charge(.3, p)() : k === 'launch' ? [sodiumQuay.sfx.launch('rocket', p), sodiumQuay.sfx.launch('grenade', p)] : sodiumQuay.sfx[k](k === 'reload' ? .8 : k === 'combo' ? 3 : p); void r; } catch (e) { bad.push(k + ': ' + e.message); } } return { n: Object.keys(sodiumQuay.sfx).length, bad }; })()`);
+  const fx = await run(`(() => {
+    const bad = [], effects = sodiumQuay.sfx;
+    const variants = {
+      shot: ['pistol', 'auto', 'scatter'], launch: ['rocket', 'grenade'], reload: [.8], combo: [3],
+      step: ['snow', 'concrete', 'deck'], impact: ['metal', 'wood', 'concrete', 'water']
+    };
+    for (const k of Object.keys(effects)) {
+      try {
+        if (k === 'charge') effects.charge(.3, null)();
+        else for (const arg of variants[k] || [null]) effects[k](arg, null);
+      } catch (e) { bad.push(k + ': ' + e.message); }
+    }
+    return { n: Object.keys(effects).length, bad };
+  })()`);
   ok(fx.bad.length === 0, 'sound effects', `${fx.n} effects` + (fx.bad.length ? ', ' + fx.bad.join('; ') : ''));
   await sleep(1.5);
 
@@ -198,6 +211,29 @@ try {
   }
   await run('sodiumQuay.hush()');
 
+  // The title has no stage sound. Audition each bed there, including a quick succession of restarts.
+  for (const kind of ['yard', 'shed', 'pier']) {
+    await run(`for (let i = 0; i < 4; i++) sodiumQuay.ambience('${kind}')`);
+    await sleep(.6);
+    const bed = (await run('sodiumQuay.levels(.7)')).ambience;
+    ok(bed.rms > -50 && bed.rms < -23, kind + ' ambience after restarts', bed.rms + ' dB');
+    if (kind === 'shed') {
+      await run("sodiumQuay.ambienceCue('blackout')");
+      await sleep(3);
+      const dark = (await run('sodiumQuay.levels(.7)')).ambience;
+      ok(dark.rms < bed.rms - 5 && dark.rms > -65, 'fans coast down to outside wind', dark.rms + ' dB');
+    }
+    if (kind === 'pier') {
+      await run("sodiumQuay.say('radio.s1', {cut: true})");
+      await sleep(.2);
+      const radio = (await run('sodiumQuay.levels(.6)')).ambience;
+      ok(radio.rms < bed.rms - 4, 'radio dips the pier ambience', radio.rms + ' dB');
+      await run('sodiumQuay.hush()');
+    }
+    await run('sodiumQuay.title()'); await sleep(.4);
+    ok((await run('sodiumQuay.levels(.3)')).ambience.peak < -90, kind + ' ambience stops at title');
+  }
+
   // ---- levels, each bus alone
   const lv = async (what, seconds, setup) => { if (setup) await run(setup); const l = await run(`sodiumQuay.levels(${seconds})`); console.log(`      ${what.padEnd(34)} ` + Object.entries(l).map(([k, x]) => `${k} ${String(x.rms).padStart(6)} rms ${String(x.peak).padStart(6)} peak`).join('   ')); return l; };
   console.log('levels (dB full scale; fx, vox and music are before the master gain, master is at the limiter):');
@@ -279,8 +315,9 @@ try {
     const got = await opening(fresh);
     ok(got.ids === 'title stage.1 radio.s1' && got.waited && fresh.errors.length === 0, 'Start as the first click: the name, the stage, then the radio', got.ids + (fresh.errors.length ? ' | ' + fresh.errors[0] : ''));
     // the announcer setting is still there after the page is loaded again
-    await fresh.run(`document.querySelector('#title .ann[data-a="full"]').click(); location.reload()`);
+    await fresh.run(`document.querySelector('#title .ann[data-a="full"]').click(); document.getElementById('bMute').click(); location.reload()`);
     await sleep(1); await fresh.until('!!window.sodiumQuay && document.readyState === "complete"', 15);
+    ok(await fresh.run(`sodiumQuay.sound().muted && document.getElementById('bMute').textContent.startsWith('Sound off')`), 'mute survives a reload before audio starts');
     const kept = await fresh.run(`[...document.querySelectorAll('.ann[aria-pressed="true"]')].map(b => b.dataset.a).join(' ')`);
     ok(kept === 'full full', 'the announcer setting survives a reload', kept);
   } finally { await fresh.close(); }

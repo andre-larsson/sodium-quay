@@ -1,17 +1,20 @@
 import { V3 } from './three.js';
-import { clamp } from './util.js';
+import { clamp, rnd } from './util.js';
 import { camera } from './gfx.js';
 import { game } from './state.js';
 
 /* Sound effects, and the mixer everything else plays through. Gunfire blends recordings with synthesized effects.
 
-   The mixer:   fx (effects) ─┐
+   ambience ->  fx (effects) ─┐
                 vox (voices) ─┼─> out (master; 0 when muted) -> limiter -> speakers
      mus -> duck (music) ─────┤
      rev (shared reverb) ─────┘
    Voices are in voice.js and the music in music.js; both wait for audioInit() through onAudio().
    A new sound goes into fx, vox or mus, never straight into out. */
-export const AU = { ctx: null, lim: null, out: null, fx: null, vox: null, mus: null, duck: null, rev: null, nb: null, guns: {}, muted: false };
+export const AU = { ctx: null, lim: null, out: null, fx: null, ambience: null, vox: null, mus: null, duck: null, rev: null, nb: null, guns: {}, muted: false };
+
+const MUTE_KEY = 'sodium-quay.muted';
+try { AU.muted = localStorage.getItem(MUTE_KEY) === 'true'; } catch { /* storage may be unavailable */ }
 
 const MASTER = .6, ready = [];
 
@@ -28,6 +31,7 @@ export function audioInit() {
     const bus = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
     AU.out = bus(AU.muted ? 0 : MASTER, lim);
     AU.fx = bus(.8, AU.out); AU.vox = bus(1, AU.out);
+    AU.ambience = bus(1, AU.fx);
     AU.duck = bus(1, AU.out); AU.mus = bus(.62, AU.duck);
     // one second of noise, for every noise burst
     const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
@@ -53,6 +57,7 @@ export function audioPause(p) {
 
 export function audioMute(m) {
   AU.muted = m; if (AU.out) AU.out.gain.value = m ? 0 : MASTER;
+  try { localStorage.setItem(MUTE_KEY, String(m)); } catch { /* ignore */ }
 }
 
 const now = () => AU.ctx ? AU.ctx.currentTime : 0;
@@ -106,6 +111,177 @@ export function strip(pan, rev, vol, to) {
 
 /* sound at a world position */
 const at = (p, rev) => { const s = place(p); return [strip(s.pan, rev, s.vol), s]; };
+
+/* One soundscape for the whole walk. Continuous layers run on the audio clock.
+   The frame loop adds the short, irregular sounds, so no wall timers survive a pause or retry. */
+let bed = null;
+
+export function startAmbience(kind) {
+  const c = AU.ctx; if (!c) return;
+  if (bed) bed.stop();
+  const t = now(), sources = [], mix = strip(0, 0, 0, AU.ambience);
+  mix.gain.setTargetAtTime(1, t, .25);
+  const b = bed = {
+    kind, mix, stop, radio: false, warningEnd: 0, level: 1,
+    detail: t + rnd(2, 4), wave: t + .5, quiet: false, blackout: false
+  };
+  function stop() {
+    running.delete(stop);
+    bed = null;
+    const end = now() + .24;
+    mix.gain.setTargetAtTime(0, now(), .035);
+    for (const s of sources) s.stop(end);
+    sources[0].onended = () => mix.disconnect();
+  }
+  running.add(stop);
+
+  // The filters give the same noise different colours. Offset the loops and run
+  // them at different speeds so the gusts and machinery never repeat together.
+  function layer(out, hz, level, q) {
+    const g = c.createGain(); g.gain.value = level; g.connect(out);
+    const s = q ? c.createBufferSource() : c.createOscillator();
+    let band;
+    if (q) {
+      s.buffer = AU.nb; s.loop = true; s.playbackRate.value = rnd(.54, .97);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.value = hz;
+      s.connect(f); f.connect(g); s.start(t, Math.random());
+      band = f.frequency;
+    } else {
+      s.frequency.value = hz; s.connect(g); s.start(t);
+    }
+    sources.push(s);
+    return { gain: g.gain, band, frequency: s.frequency };
+  }
+  function modulate(param, hz, depth) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = hz; g.gain.value = depth;
+    o.connect(g); g.connect(param); o.start(t); sources.push(o);
+    return o.frequency;
+  }
+
+  const wind = b.wind = strip(-.25, 0, kind === 'pier' ? .52 : 1, mix);
+  const air = layer(wind, kind === 'shed' ? 170 : 340, kind === 'shed' ? .16 : .23, .75);
+  modulate(air.gain, .17, .08);
+  modulate(air.band, .093, 65);
+  if (kind === 'yard') {
+    const whistle = layer(wind, 670, .42, 17);
+    modulate(whistle.band, .17, 100);
+    modulate(whistle.gain, .17, .31);
+    const diesel = strip(.42, 0, 1, mix);
+    layer(diesel, 56, .021);
+    layer(diesel, 112.6, .012);
+    modulate(layer(diesel, 155, .25, 2).gain, 14, .16);
+  } else if (kind === 'shed') {
+    const hum = b.hum = strip(.3, 0, 1, mix);
+    layer(hum, 100, .019); layer(hum, 200, .007); layer(hum, 400, .004);
+    const fans = b.fans = strip(0, 0, 1, mix);
+    b.blades = modulate(layer(fans, 480, .19, 1).gain, 6.4, .055);
+    layer(fans, 1160, .083, 1.4);
+    b.rotor = [layer(fans, 77, .023), layer(fans, 154, .012)];
+  } else {
+    layer(wind, 970, .08, .9);
+    const engine = b.engine = strip(.58, 0, 1, mix);
+    layer(engine, 43, .035); layer(engine, 86, .018);
+    modulate(layer(engine, 125, .22, 1.4).gain, 3.8, .095);
+    modulate(layer(mix, 560, .11, .65).gain, .32, .06);
+  }
+}
+
+/* A few short metal contacts, with the loudest one first. */
+function latch(t, d) {
+  for (const offset of [0, .046, .13, .163]) {
+    const k = offset ? .4 : 1;
+    nz(t + offset, .056, 'bandpass', 3500 * vary(.2), 620, .43 * k, d);
+    tn(t + offset, .12, 'triangle', 510 * vary(), 380, .088 * k, d);
+    tn(t + offset, .17, 'sine', 1210 * vary(), 1100, .045 * k, d);
+  }
+}
+
+/* Bubbles ringing briefly as they rise through the splash. */
+function droplets(t, d, level) {
+  for (let i = 0; i < 9; i++) {
+    const f = rnd(280, 1150);
+    tn(t + rnd(.02, .35), rnd(.035, .09), 'sine', f, f * 2.4, level * vary(.4), d);
+  }
+}
+
+function creak(t, d, hz) {
+  // Friction catches and releases more slowly as the tension comes off.
+  for (let i = 0; i < 10; i++) {
+    const f = hz * (1.3 - i * .046) * vary();
+    nz(t + .023 * i + .003 * i * i, .14, 'bandpass', f, f * .86, .56, d, 4);
+  }
+}
+
+export function ambienceCue(cue) {
+  const b = bed, t = now(); if (!b) return;
+  if (cue === 'turn' && b.kind === 'yard') {
+    b.quiet = true;
+    b.wind.gain.cancelScheduledValues(t);
+    b.wind.gain.setTargetAtTime(.08, t, .4);
+  } else if (cue === 'snap' && b.quiet) {
+    b.quiet = false;
+    latch(t, strip(.65, 0, 1, b.mix));
+    b.detail = t + rnd(4, 8);
+    b.wind.gain.setTargetAtTime(1, t, .95);
+  } else if (cue === 'blackout' && b.kind === 'shed' && !b.blackout) {
+    b.blackout = true;
+    b.hum.gain.setTargetAtTime(0, t, .012);
+    b.fans.gain.setTargetAtTime(0, t, 1.15);
+    b.blades.setTargetAtTime(.5, t, 1.6);
+    for (const o of b.rotor) o.frequency.setTargetAtTime(20, t, 1.6);
+    b.detail = t + rnd(4, 6);
+  } else if (cue === 'approach' && b.kind === 'pier') {
+    b.engine.gain.setTargetAtTime(.13, t, .6);
+  }
+}
+
+function duckAmbience() {
+  const b = bed, t = now(); if (!b) return;
+  const level = t < b.warningEnd ? .16 : b.radio ? .34 : 1;
+  if (level !== b.level) {
+    b.mix.gain.setTargetAtTime(level, t, level < b.level ? .015 : .28);
+    b.level = level;
+  }
+}
+export function ambienceRadio(active) {
+  if (bed) { bed.radio = active; duckAmbience(); }
+}
+function warning(seconds) {
+  if (bed) { bed.warningEnd = Math.max(bed.warningEnd, now() + seconds); duckAmbience(); }
+}
+
+export function ambienceUpdate() {
+  const b = bed; if (!b) return;
+  const t = now();
+  duckAmbience();
+  if (b.kind === 'pier' && t >= b.wave) {
+    const water = strip(rnd(-.9, -.35), 0, rnd(.6, 1), b.mix);
+    nz(t, .56, 'bandpass', 420 * vary(.3), 130, .68, water, .9);
+    droplets(t, water, .052);
+    nz(t + .065, .76, 'bandpass', 1550 * vary(.4), 450, .17, water, .85);
+    for (let i = 0; i < 5; i++) nz(t + rnd(.02, .38), .12, 'bandpass', rnd(600, 2200), 3500, .1, water, 2);
+    b.wave = t + rnd(.65, 2.2);
+  }
+  if (t < b.detail || b.quiet) return;
+  b.detail = t + rnd(4, 9);
+  const d = strip(rnd(-.8, .8), 0, rnd(.35, .58), b.mix);
+  if (b.kind === 'yard') {
+    // The gust that shakes a loose latch.
+    b.wind.gain.setTargetAtTime(1.6, t, .21);
+    b.wind.gain.setTargetAtTime(1, t + .5, .5);
+    latch(t + .36, d);
+  } else if (b.kind === 'shed') {
+    if (b.blackout) creak(t, d, 315);
+    else for (let i = 0; i < 9; i++) nz(t + .066 * i + rnd(0, .014), .09, 'bandpass', 1550 * vary(.3), 380, .24, d, 1.5);
+  } else if (Math.random() < .5) creak(t, d, 520);
+  else {
+    for (const a of [t, t + rnd(.16, .43)]) {
+      tn(a, .28, 'sine', 153 * vary(.2), 76, .2, d);
+      nz(a, .14, 'bandpass', 2300, 470, .32, d);
+    }
+  }
+}
 
 /* Start fetching before the first gesture. A late or missing take leaves the
    synthesized shot in place, never a delayed shot after the trigger is up. */
@@ -169,6 +345,28 @@ export const sfx = {
     nz(t, .04, 'highpass', 3200, 5200, .2, d);
     [1, 1.48, 2.37, 3.1].forEach((m, i) => tn(t, .07 + .04 * i, i % 2 ? 'triangle' : 'square', f * m, f * m * .985, .09 / (1 + i * .6), d));
   },
+  /* Let the impact travel back from the target, just behind the gun's crack. */
+  impact(surface, p) {
+    const [d, s] = at(p, surface === 'water' ? .08 : .26); if (!d) return;
+    const t = now() + .036 + .084 * s.far, f = vary(.14);
+    if (surface === 'water') {
+      droplets(t, d, .11);
+      nz(t, .31, 'bandpass', 3800, 420, .48, d, .7);
+      nz(t + .025, .32, 'lowpass', 1300, 220, .52, d);
+      for (let i = 0; i < 5; i++) nz(t + rnd(.07, .24), .055, 'bandpass', rnd(900, 3800), 5200, .13, d, 2);
+    } else if (surface === 'wood') {
+      nz(t, .09, 'bandpass', 2300, 400, .48, d);
+      tn(t, .13, 'triangle', 240 * f, 105 * f, .25, d);
+      nz(t + .022, .11, 'bandpass', 640, 190, .64, d);
+    } else if (surface === 'concrete') {
+      nz(t, .065, 'highpass', 3200, 6400, .32, d);
+      nz(t, .085, 'bandpass', 1100 * f, 390, .55, d);
+      for (let i = 0; i < 3; i++) nz(t + rnd(.03, .13), .035, 'bandpass', rnd(2200, 5200), 1500, .24, d);
+    } else {
+      nz(t, .04, 'highpass', 3600, 7100, .24, d);
+      for (const hz of [830, 2260, 3670]) tn(t, .22, 'sine', hz * f, hz * f * .95, .075, d);
+    }
+  },
   /* magazine out, magazine in, slide */
   reload(dur) {
     const t = now(), d = strip(0, .12); if (!d) return;
@@ -199,19 +397,26 @@ export const sfx = {
     tn(t, .2, 'sawtooth', 300, 280, .24); tn(t, .2, 'square', 150, 140, .14); tn(t + .22, .34, 'sawtooth', 200, 170, .26); tn(t + .22, .34, 'square', 100, 85, .16);
   },
   /* the brackets on a raider have started to flash: the shot is close */
-  warn(p) { const t = now(), [d] = at(p, .1); if (!d) return; tn(t, .05, 'square', 1900, 1900, .09, d); tn(t + .08, .05, 'square', 1900, 1900, .09, d); },
+  warn(p) {
+    warning(.45);
+    const t = now(), [d] = at(p, .1); if (!d) return;
+    // Keep both pulses above the radio, including for a distant shooter.
+    for (const a of [t, t + .085]) tn(a, .075, 'square', 1900, 1900, .19, d);
+  },
   /* the multiplier went up to m */
   combo(m) { const t = now(), f = 440 * Math.pow(1.189, m); tn(t, .07, 'square', f, f, .1); tn(t + .07, .14, 'square', f * 1.5, f * 1.5, .1); tn(t + .07, .2, 'triangle', f * 3, f * 3, .05); },
   heatOn() { const t = now(), d = strip(0, .3); if (!d) return; tn(t, .5, 'sawtooth', 120, 1800, .12, d); nz(t, .5, 'bandpass', 600, 5000, .2, d, 4); tn(t + .45, .25, 'triangle', 1800, 1800, .09, d); },
   heatOff() { const t = now(), d = strip(0, .3); if (!d) return; tn(t, .6, 'sawtooth', 1400, 90, .12, d); nz(t, .4, 'bandpass', 4000, 500, .16, d, 4); },
   /* a rocket leaving the gunboat, or a grenade leaving a hand */
   launch(kind, p) {
+    warning(.5);
     const t = now(), [d] = at(p, .4); if (!d) return;
     if (kind === 'rocket') { nz(t, .6, 'bandpass', 400, 2600, .4, d, 2.5); tn(t, .6, 'sawtooth', 90, 230, .14, d); }
     else nz(t, .28, 'bandpass', 900, 1900, .2, d, 3);
   },
   /* The gunboat's gun winding up over dur seconds. Returns a function that cuts it short. */
   charge(dur, p) {
+    warning(dur);
     const c = AU.ctx, t = now(), [d] = at(p, .3); if (!d) return () => {};
     const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(880, t + dur);
@@ -228,8 +433,20 @@ export const sfx = {
     nz(t, 1.2, 'lowpass', 680, 90, 1.05, d);
   },
   jam() { const t = now(); tn(t, .25, 'sawtooth', 900, 120, .18); nz(t, .15, 'bandpass', 3000, 800, .28, null, 3); },
-  /* a boot in the snow */
-  step() { const t = now(); nz(t, .09, 'bandpass', 1300 * vary(.25), 500, .1, null, 1.2); nz(t, .05, 'lowpass', 300, 120, .16); },
+  /* One heel strike and the sole landing, timed by the camera bob. */
+  step(surface) {
+    const t = now(), f = vary(.1);
+    if (surface === 'concrete' || surface === 'deck') {
+      const deck = surface === 'deck', d = strip(0, deck ? .16 : .55); if (!d) return;
+      nz(t, .045, 'bandpass', (deck ? 850 : 2300) * f, 440, .22, d);
+      nz(t + .038, .105, 'lowpass', deck ? 680 : 1450, 140, .34, d);
+      tn(t, deck ? .23 : .13, 'sine', (deck ? 103 : 185) * f, deck ? 61 : 110, deck ? .13 : .074, d);
+      if (deck) tn(t + .03, .19, 'triangle', 224 * f, 201 * f, .034, d);
+    } else {
+      nz(t, .09, 'bandpass', 1300 * vary(.25), 500, .1, null, 1.2);
+      nz(t, .05, 'lowpass', 300, 120, .16);
+    }
+  },
   /* a menu button. Not while the game is paused: the clock is stopped, and the click would sound on resume. */
   ui() { if (AU.ctx && AU.ctx.state === 'running') tn(now(), .04, 'square', 880, 1320, .07); }
 };

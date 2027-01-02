@@ -5,20 +5,20 @@ import { mat, heatReg, tiled, glowTex, groundTex, signTex, UNIT, PLANE, PROXY_MA
 /* Building blocks for stages. Positions give the BASE of a box: y is where its bottom sits. */
 
 /* A box in the current stage. o: mat options (map, em, basic, fog, heat), ry = yaw,
-   solid: false = bullets pass through, parent = add to a group instead of the stage. */
+   surface: impact sound (most boxes are steel), solid: false = bullets pass through, parent = add to a group instead of the stage. */
 export function box(w, h, d, color, x, y, z, o) {
   o = o || {};
   const m = new T.Mesh(UNIT, o.mat || mat(color, o));
   m.scale.set(w, h, d); m.position.set(x, y + h / 2, z);
   if (o.ry) m.rotation.y = o.ry;
   if (o.parent) o.parent.add(m);
-  else { world.G.add(m); m.updateMatrix(); m.matrixAutoUpdate = false; if (o.solid !== false) world.solids.push(m); }
+  else { world.G.add(m); m.updateMatrix(); m.matrixAutoUpdate = false; if (o.solid !== false) { m.userData.surface = o.surface || 'metal'; world.solids.push(m); } }
   return m;
 }
 
 export function ground(color, size) {
   const m = new T.Mesh(PLANE, mat(color, { map: tiled(groundTex, size / 4, size / 4) })); m.scale.set(size, size, 1); m.rotation.x = -Math.PI / 2;
-  world.G.add(m); world.solids.push(m); return m;
+  m.userData.surface = 'concrete'; world.G.add(m); world.solids.push(m); return m;
 }
 
 /* a box that belongs to a group (figures, the gunboat); y is the base, as with box().

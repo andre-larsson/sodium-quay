@@ -112,14 +112,17 @@ export function finishReload() {
 const ray = new T.Raycaster(), ndc = new T.Vector2();
 
 /* one bullet through screen point (x, y); true when it hit something that counts */
-function rayShot(x, y) {
+function rayShot(x, y, impacts) {
   ndc.set(x / view.W * 2 - 1, -(y / view.H * 2 - 1)); ray.setFromCamera(ndc, camera);
   if (world.hitDirty) rebuildHits();
   const hits = ray.intersectObjects(world.hitList, false);
   if (!hits.length) return false;
   const h = hits[0], ent = h.object.userData.ent;
   if (ent) return ent.alive ? ent.onHit(h.object.userData.zone, h.point, 1) !== false : false;
-  burst(h.point, 4, h.object.userData.water ? 'snow' : 'spark', 3, .05, .3);
+  const surface = h.object.userData.surface;
+  // Share one impact per surface across the spread. Keep the centre pellet's position first.
+  if (impacts.size < 2 && !impacts.has(surface)) { sfx.impact(surface, h.point); impacts.add(surface); }
+  burst(h.point, 4, surface === 'water' ? 'snow' : 'spark', 3, .05, .3);
   return false;
 }
 
@@ -132,10 +135,11 @@ export function shoot() {
   sfx.shot(pl.weapon);
   camera.getWorldDirection(tmpA); tmpB.copy(camera.position).addScaledVector(tmpA, 1.5); flashLight(tmpB, 1.5);
   const sp = w.spread * view.H / 720;
+  const impacts = new Set();
   let any = false;
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * 6.283, r = (i || w.auto) ? Math.sqrt(Math.random()) * sp : 0;
-    if (rayShot(pl.mx + Math.cos(a) * r, pl.my + Math.sin(a) * r)) any = true;
+    if (rayShot(pl.mx + Math.cos(a) * r, pl.my + Math.sin(a) * r, impacts)) any = true;
   }
   if (game.mode !== 'play') return;
   if (any) {

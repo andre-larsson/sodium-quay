@@ -3,7 +3,7 @@ import { camera, view } from './gfx.js';
 import { game, pl, rail, hooks } from './state.js';
 import { spawnFigure, figGone } from './figures.js';
 import { spawnBoss } from './boss.js';
-import { sfx } from './audio.js';
+import { sfx, ambienceCue } from './audio.js';
 import { saying } from './voice.js';
 import { bannerHide } from './ui.js';
 
@@ -20,7 +20,8 @@ export function startWave(n) {
   return w;
 }
 
-export function railStart(nodes) {
+export function railStart({ rail: nodes, footing }) {
+  rail.footing = footing;
   rail.nodes = nodes; rail.i = 0; const n = nodes[0];
   rail.pos.set(n.p[0], EYE, n.p[1]); rail.look.fromArray(n.l); rail.phase = 'hold'; rail.hold = 0; rail.walk = 0;
   rail.wave = n.w ? startWave(n) : null;
@@ -30,6 +31,7 @@ function railNext() {
   rail.i++;
   if (rail.i >= rail.nodes.length) { rail.phase = 'done'; hooks.stageClear(); return; }
   const n = rail.nodes[rail.i];
+  if (n.cue) ambienceCue(n.cue);
   rail.fp.copy(rail.pos); rail.fl.copy(rail.look); rail.tp.set(n.p[0], EYE, n.p[1]); rail.tl.fromArray(n.l);
   rail.dur = n.t || Math.max(1.1, rail.fp.distanceTo(rail.tp) / 3.4); rail.t = 0; rail.phase = 'move'; rail.wave = null;
 }
@@ -39,11 +41,12 @@ export function railUpdate(dt) {
     // a footstep at the bottom of each bob of the head
     const st = Math.floor(rail.walk * 7.5 / Math.PI + .5);
     rail.t += dt / rail.dur; rail.walk += dt;
-    if (Math.floor(rail.walk * 7.5 / Math.PI + .5) !== st) sfx.step();
+    if (Math.floor(rail.walk * 7.5 / Math.PI + .5) !== st) sfx.step(rail.footing);
     const k = smooth(Math.min(1, rail.t));
     rail.pos.lerpVectors(rail.fp, rail.tp, k); rail.look.lerpVectors(rail.fl, rail.tl, k);
     if (rail.t >= 1) {
       const n = rail.nodes[rail.i];
+      if (n.cue === 'turn') ambienceCue('snap');
       if (n.boss) spawnBoss(n);
       rail.wave = n.w ? startWave(n) : null; rail.phase = 'hold'; rail.hold = 0;
     }

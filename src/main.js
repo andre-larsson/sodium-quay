@@ -2,13 +2,15 @@ import './style.css';
 import { renderer, camera, resize, render } from './gfx.js';
 import { game, pl, world, rail, WEAP, HEAT_TIME, HEAT_FADE, mult } from './state.js';
 import { $, smooth } from './util.js';
-import { sfx } from './audio.js';
+import { AU, sfx, ambienceUpdate } from './audio.js';
+import { captionUpdate } from './voice.js';
+import { bannerUpdate } from './ui.js';
 import { musicFollow } from './music.js';
 import { fxUpdate, snowUpdate } from './effects.js';
 import { shoot, finishReload } from './combat.js';
 import { railUpdate, camUpdate } from './rail.js';
 import { hudDraw, heatDraw, drawFx } from './hud.js';
-import { toTitle } from './flow.js';
+import { toTitle, setMute } from './flow.js';
 import { syncDifficulty } from './input.js';
 
 /* Entry point: the frame loop and start-up. See README.md for a map of the modules. */
@@ -43,6 +45,7 @@ function frame(ts) {
     }
     fxUpdate(dt); snowUpdate(dt);
   }
+  if (!game.paused) { ambienceUpdate(); captionUpdate(); bannerUpdate(); }
   soundtrack(game.time - t0);
   // the heat sight: on while its timer runs, with a burst of static as it switches on; it fades out as the timer ends
   const heat = game.mode === 'play' ? game.heat : 0;
@@ -67,7 +70,7 @@ function soundtrack(dt) {
 
 function boot() {
   resize(); addEventListener('resize', resize);
-  syncDifficulty(); toTitle();
+  setMute(AU.muted); syncDifficulty(); toTitle();
   requestAnimationFrame(frame);
 }
 
