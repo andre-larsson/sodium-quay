@@ -2,7 +2,7 @@ import { T, V3 } from './three.js';
 import { $, rnd, clamp, angDiff, tmpA } from './util.js';
 import { mat } from './assets.js';
 import { game, world, DIFF, mult } from './state.js';
-import { sfx } from './audio.js';
+import { boatEngine, sfx } from './audio.js';
 import { say } from './voice.js';
 import { burst, boomFx } from './effects.js';
 import { part, glow, addEnt, entRemove, proxy } from './world.js';
@@ -60,7 +60,9 @@ export function spawnBoss(n) {
         this.dying += dt;
         if (Math.random() < dt * 5) {
           tmpA.set(rnd(-1.5, 1.5), rnd(.5, 2.5), rnd(-5, 5)); g.localToWorld(tmpA);
-          boomFx(tmpA, 7, 0xffb238, .4); burst(tmpA, 10, 'hot', 7, .16, .5); sfx.boom(tmpA); game.shake = Math.max(game.shake, .4);
+          boomFx(tmpA, 7, 0xffb238, .4); burst(tmpA, 10, 'hot', 7, .16, .5);
+          if (!this.sinkSound) sfx.boom(tmpA);
+          game.shake = Math.max(game.shake, .4);
         }
         g.position.y -= dt * .55; g.rotation.z += dt * .12;
         if (this.dying > 3.2) { entRemove(this); game.bossDead = true; }
@@ -79,6 +81,7 @@ export function spawnBoss(n) {
       this.u += dt * this.spd;
       const s = Math.sin(this.u), dir = Math.cos(this.u) >= 0 ? 1 : -1;
       g.position.set(BC.x + BP.x * s * 10, -1.1 + Math.sin(this.t * 1.7) * .1, BC.z + BP.z * s * 10);
+      boatEngine(g.position, stalled ? 0 : this.spd);
       this.yaw += angDiff(Math.atan2(BP.x * dir, BP.z * dir), this.yaw) * Math.min(1, dt * 2.4);
       // the more it has taken, the more it lists; stalled, it shudders
       g.rotation.y = this.yaw; g.rotation.z = Math.sin(this.t * 1.3) * .05 + this.part * .045 + (stalled ? Math.sin(this.t * 31) * .02 : 0);
@@ -122,7 +125,7 @@ export function spawnBoss(n) {
        on the pier. */
     nextPart() {
       this.part++;
-      if (this.stall > 0) { this.stall = 0; this.gunT = PARTS[this.part].gun * .6; }
+      if (this.stall > 0) { this.stopStall?.(); this.stall = 0; this.gunT = PARTS[this.part].gun * .6; }
       tmpA.set(rnd(-1, 1), 1.2, rnd(-3, 3)); g.localToWorld(tmpA);
       boomFx(tmpA, 9, 0xffb238, .45); burst(tmpA, 18, 'hot', 8, .18, .6); burst(tmpA, 10, 'dark', 6, .24, .8); sfx.boom(tmpA); game.shake = Math.max(game.shake, .5);
       say(this.part === 1 ? 'radio.crew' : 'radio.half', { ttl: 8 });
@@ -137,7 +140,8 @@ export function spawnBoss(n) {
         d = CORE * dmg;
         if (this.teleOn) {
           this.teleOn = false; this.tele = 0; this.stall = STALL;
-          addScore(300 * mult(), pt, 'JAMMED '); if (this.stopCharge) this.stopCharge(); sfx.jam(); say('jam', { ttl: 1, gap: 4 });
+          addScore(300 * mult(), pt, 'JAMMED '); if (this.stopCharge) this.stopCharge();
+          this.stopStall = sfx.jam(pt); say('jam', { ttl: 1, gap: 4 });
         } else popup(pt, 'CORE', '#7ff3ff');
       }
       bossDamage(this, d, pt); return true;
@@ -157,6 +161,9 @@ export function bossDamage(e, d, pt) {
   $('bossFill').style.width = clamp(e.hp / e.max * 100, 0, 100) + '%';
   if (e.hp <= 0) {
     e.dying = 0; e.hittable = false; e.tele = 0; world.hitDirty = true; addScore(5000, e.mesh.position, '');
+    boatEngine(e.mesh.position, 0);
+    e.stopStall?.();
+    e.sinkSound = sfx.sink(e.mesh.position);
     for (const o of world.ents) if (o.type === 'proj') entRemove(o);
     for (const f of e.crew.figs) figLeave(f);
     $('boss').hidden = true; banner('Motorslup is sinking', '', 2200);

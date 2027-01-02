@@ -37,7 +37,7 @@ npm run check:sound   # checks the sound in a headless Chrome; needs `npm run de
 
 ## How the code is organized
 
-The game is plain JavaScript modules with three.js. It has no framework. Textures are drawn on canvases. Web Audio combines synthesized music and effects with recordings in `public/talk/` and `public/guns/`.
+The game is plain JavaScript modules with three.js. It has no framework. Textures are drawn on canvases. Web Audio combines synthesized music and effects with recordings in `public/talk/`, `public/guns/` and `public/sound/`.
 
 The title screen is a quayside sign: the name on split-flap lettering, a window where a heat camera watches the pier, and the menu on yellow and steel plates. It is HTML and CSS. The window shows the last stage, drawn by the game; `viewWindow` in `src/gfx.js` puts the 3D view there. The tally, game over and pause screens use the same flaps and plates in a panel at the left.
 
@@ -74,9 +74,11 @@ The look of the 3D view is a mid-1990s 32-bit console. The 3D view is drawn abou
 
 ## Sound
 
-`src/audio.js` places effects left or right by where their source is on screen, with a shared reverb. Gunfire layers short CC0 recordings from `public/guns/` over synthesized bass and mechanical sounds. The raiders share the carbine sample and the gunboat plays the shotgun sample at a lower pitch. Shots play entirely through synthesis while a recording loads or if it fails. See `public/NOTICE.txt` for sources.
+`src/audio.js` places effects left or right by where their source is on screen, with a shared reverb. Gunfire layers short CC0 recordings from `public/guns/` over synthesized bass and mechanical sounds. The raiders share the carbine sample. Motorslup has its own cannon, with the pitched-down shotgun as a fallback. Shots play entirely through synthesis while a recording loads or if it fails. See `public/NOTICE.txt` for sources.
 
-Each stage has a continuous Web Audio soundscape. Quay 7 has wind and a distant diesel, Shed C has fans and fluorescent hum, and Pier End has water against the pilings and a freighter engine. Radio calls and attack warnings turn down the ambience independently of the shots. The browser remembers mute. The walk sets the footstep sound and timing. Scenery uses `surface` for bullet impacts (`metal` by default on boxes, `wood`, `concrete` or `water`). A shotgun blast plays at most two different surface sounds.
+The 20 OpenAI Sound recordings in `public/sound/` cover the harbour, reloads, steps, steel impacts, breaking glass, explosions and Motorslup. Each reload fits its weapon's reload time. Each step file holds four 400 ms takes. The latch file has three 600 ms takes and the ice file has three one-second takes. The four stereo loops play from 0.5 to 8.5 seconds, with a crossfade baked into the join. Keep those timings when replacing recordings.
+
+Each stage blends recordings with Web Audio synthesis. Quay 7 keeps its gusts and distant diesel under the recorded wind and latch. Shed C mixes ventilation with fluorescent hum and muffled wind. Pier End mixes water and ice with wind and the freighter rumble. Motorslup's diesel follows the boat and fades out when the engine stalls. Radio calls and attack warnings turn down the ambience independently of the shots. The browser remembers mute. The walk sets the footstep sound and timing. Scenery uses `surface` for bullet impacts (`metal` by default on boxes, `wood`, `concrete` or `water`). A shotgun blast plays at most two different surface sounds.
 
 To listen in isolation, open `?debug=1`, click the title screen to start audio and run `sodiumQuay.music(null)` followed by `sodiumQuay.ambience('yard')`, `sodiumQuay.ambience('shed')` or `sodiumQuay.ambience('pier')`. On the shed bed, `sodiumQuay.ambienceCue('blackout')` previews the power cut and fan rundown for the planned blackout. Run `sodiumQuay.title()` and `sodiumQuay.music()` to restore the title mix.
 

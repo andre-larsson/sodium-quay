@@ -91,7 +91,7 @@ export function lampHead(x, y, z, poolY) {
     type: 'lamp', alive: true, hittable: true, proxies: [], mesh: head, update() {},
     onHit() {
       this.hittable = false; world.hitDirty = true; head.material = mat(0x1a1f22); gl.visible = false; pm.visible = false;
-      burst(head.position, 12, 'spark', 5, .07); burst(head.position, 6, 'glass', 3, .06); sfx.glass(); addScore(25, head.position, ''); return true;
+      burst(head.position, 12, 'spark', 5, .07); burst(head.position, 6, 'glass', 3, .06); sfx.glass(head.position); addScore(25, head.position, ''); return true;
     }
   };
   proxy(world.G, .9, .6, .7, x, y, z, e, 'lamp'); return addEnt(e);
@@ -110,7 +110,7 @@ export function glassPane(x, y, z, w, h) {
   const m = new T.Mesh(UNIT, GLASS); m.scale.set(w, h, .05); m.position.set(x, y + h / 2, z); world.G.add(m);
   const e = {
     type: 'glass', alive: true, hittable: true, proxies: [m], mesh: m, update() {},
-    onHit(zone, pt) { entRemove(this); burst(pt, 22, 'glass', 4, .09); sfx.glass(); addScore(20, pt, ''); return true; }
+    onHit(zone, pt) { entRemove(this); burst(pt, 22, 'glass', 4, .09); sfx.glass(pt); addScore(20, pt, ''); return true; }
   };
   m.userData.ent = e; return addEnt(e);
 }

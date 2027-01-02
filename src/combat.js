@@ -3,7 +3,7 @@ import { rnd, clamp, tmpA, tmpB } from './util.js';
 import { camera, view } from './gfx.js';
 import { mat } from './assets.js';
 import { game, pl, world, overlay, hooks, WEAP, HEAT_TIME, mult } from './state.js';
-import { sfx } from './audio.js';
+import { cancelReloadSound, sfx } from './audio.js';
 import { say } from './voice.js';
 import { burst, boomFx, flashLight } from './effects.js';
 import { part, glow, addEnt, entRemove, proxy, rebuildHits } from './world.js';
@@ -90,6 +90,7 @@ export function explode(p, r, o) {
 
 /* ---- the player's weapon */
 export function setWeapon(k) {
+  cancelReloadSound();
   const w = WEAP[k];
   pl.weapon = k; pl.mag = w.mag; pl.reserve = w.reserve === Infinity ? 0 : w.reserve; pl.reload = 0; pl.cool = .15; game.hudDirty = true;
 }
@@ -99,7 +100,7 @@ export function startReload() {
   const w = WEAP[pl.weapon];
   if (pl.reload > 0 || pl.mag >= w.mag) return;
   if (w.reserve !== Infinity && pl.reserve <= 0) { if (pl.mag <= 0) setWeapon('pistol'); return; }
-  pl.reload = pl.reloadDur = w.reload; sfx.reload(w.reload);
+  pl.reload = pl.reloadDur = w.reload; sfx.reload(w.reload, pl.weapon);
 }
 
 export function finishReload() {

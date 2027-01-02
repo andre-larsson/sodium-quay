@@ -42,6 +42,8 @@ try {
   await page.until(`sodiumQuay.sound().clock === 'running'`);
   await page.until(`['pistol', 'auto', 'scatter'].every(w => sodiumQuay.sound().guns.includes(w))`);
   ok(true, 'all three gunshot recordings decoded');
+  await page.until('sodiumQuay.sound().sounds.length === 20', 20);
+  ok(true, 'all 20 harbour, weapon, footstep, impact and gunboat recordings decoded');
   await page.until(`(v => v.ready.length + v.failed.length === v.lines)(sodiumQuay.sound().voice)`, 20);
   const v = await run('sodiumQuay.sound().voice');
   let spoke = null;
@@ -95,12 +97,13 @@ try {
   const fx = await run(`(() => {
     const bad = [], effects = sodiumQuay.sfx;
     const variants = {
-      shot: ['pistol', 'auto', 'scatter'], launch: ['rocket', 'grenade'], reload: [.8], combo: [3],
+      shot: ['pistol', 'auto', 'scatter'], launch: ['rocket', 'grenade'], combo: [3],
       step: ['snow', 'concrete', 'deck'], impact: ['metal', 'wood', 'concrete', 'water']
     };
     for (const k of Object.keys(effects)) {
       try {
         if (k === 'charge') effects.charge(.3, null)();
+        else if (k === 'reload') { effects.reload(.85, 'pistol'); effects.reload(1.15, 'auto'); effects.reload(1.3, 'scatter'); }
         else for (const arg of variants[k] || [null]) effects[k](arg, null);
       } catch (e) { bad.push(k + ': ' + e.message); }
     }
