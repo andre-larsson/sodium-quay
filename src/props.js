@@ -15,6 +15,49 @@ export function container(x, y, z, alongX, ci, len) {
   return box(alongX ? len : 2.44, 2.6, alongX ? 2.44 : len, 0, x, y, z, { mat: mat(CONT_COL[ci % CONT_COL.length], { map: ribTex }) });
 }
 
+/* an open-ended shipping container facing +z, with hinged double doors that swing open on openDoor(id) */
+export function ambushContainer(x, y, z, ci, id) {
+  const cm = mat(CONT_COL[ci % CONT_COL.length], { map: ribTex });
+  box(.14, 2.6, 6, 0, x - 1.15, y, z, { mat: cm });
+  box(.14, 2.6, 6, 0, x + 1.15, y, z, { mat: cm });
+  box(2.16, 2.6, .16, 0, x, y, z - 2.92, { mat: cm });
+  box(2.44, .14, 6, 0, x, y + 2.46, z, { mat: cm });
+  box(2.16, .04, 5.8, 0x0b1216, x, y + .01, z, { solid: false });
+  const zDoor = z + 2.95, lp = new T.Group(), rp = new T.Group();
+  lp.position.set(x - 1.08, y, zDoor); rp.position.set(x + 1.08, y, zDoor);
+  world.G.add(lp, rp);
+  box(1.08, 2.44, .08, 0, .54, .02, 0, { parent: lp, mat: cm, solid: false });
+  box(.05, 2.36, .11, 0x8c97a0, .92, .06, .03, { parent: lp, solid: false });
+  box(.16, .06, .14, 0xffb238, .98, 1.08, .05, { parent: lp, solid: false });
+  box(1.08, 2.44, .08, 0, -.54, .02, 0, { parent: rp, mat: cm, solid: false });
+  box(.05, 2.36, .11, 0x8c97a0, -.92, .06, .03, { parent: rp, solid: false });
+  const pos = new V3(x, y + 1.1, zDoor);
+  const e = {
+    type: 'door', id, alive: true, hittable: false, proxies: [], pos, opened: false, t: 0,
+    open() {
+      if (this.opened) return;
+      this.opened = true; this.t = 0;
+      burst(pos, 10, 'spark', 3.2, .06); burst(pos, 8, 'snow', 2.4, .08, .3);
+    },
+    update(dt) {
+      if (!this.opened || this.t >= .5) return;
+      this.t = Math.min(.5, this.t + dt);
+      const u = Math.min(1, this.t / .36), swing = 1 - Math.pow(1 - u, 3);
+      const bounce = this.t > .36 ? Math.sin((this.t - .36) / .14 * Math.PI) * .06 : 0;
+      const a = (2.02 + bounce) * swing;
+      lp.rotation.y = -a; rp.rotation.y = a;
+    }
+  };
+  return addEnt(e);
+}
+
+export function openDoor(id) {
+  const e = world.ents.find(o => o.alive && o.type === 'door' && o.id === id);
+  if (!e) return null;
+  e.open();
+  return e.pos;
+}
+
 /* h containers stacked, with a cap of snow; R is the stage's seeded random function */
 export function stack(R, x, z, alongX, h, y) {
   y = y || 0;

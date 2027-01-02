@@ -15,19 +15,42 @@ export const WEAP = {
 /* seconds a heat sight lasts, and how many of them, at the end, it takes to fade to the normal view */
 export const HEAT_TIME = 12, HEAT_FADE = 1.5;
 
+/* active reload window as a fraction of the weapon's normal reload time */
+export const ACTIVE_MIN = .55, ACTIVE_MAX = .75;
+
+const DIFF_KEY = 'sodium-quay.diff';
+function savedDiff() {
+  try {
+    const raw = localStorage.getItem(DIFF_KEY);
+    if (raw === null || !/^\d+$/.test(raw)) return 1;
+    const d = Number(raw);
+    return d >= 0 && d < DIFF.length ? d : 1;
+  } catch { return 1; }
+}
+
 export const newStats = () => ({ shots: 0, hits: 0, kills: 0, heads: 0, safe: 0, workersHit: 0, dmg: 0 });
 
 /* mode: 'title' | 'play' | 'tally' | 'over'; run: when the run started, its id in scores.js;
    opening: the lines a stage waits for before the walk starts, or null (rail.js) */
 export const game = {
-  mode: 'title', run: 0, stage: 0, score: 0, score0: 0, combo: 0, health: 6, maxHealth: 6, diff: 1, aimK: 1,
+  mode: 'title', run: 0, stage: 0, score: 0, score0: 0, combo: 0, health: 6, maxHealth: 6, diff: savedDiff(), aimK: 1,
   shake: 0, vig: 0, invuln: 0, heat: 0, paused: false, bossDead: false, opening: null, best: 0, time: 0, hudDirty: true, stats: newStats()
 };
 
-export const pl = { weapon: 'pistol', mag: 12, reserve: 0, cool: 0, reload: 0, reloadDur: 1, held: false, kick: 0, mx: 0, my: 0, seen: false, touch: false };
+export function setDifficulty(d) {
+  const n = Number(d);
+  if (!Number.isInteger(n) || n < 0 || n >= DIFF.length) return;
+  game.diff = n;
+  try { localStorage.setItem(DIFF_KEY, String(n)); } catch { /* ignore */ }
+}
+
+export const pl = {
+  weapon: 'pistol', mag: 12, reserve: 0, cool: 0, reload: 0, reloadDur: 1, reloading: false, reloadTry: false, reloadFlash: 0,
+  held: false, kick: 0, mx: 0, my: 0, seen: false, touch: false
+};
 
 /* the loaded stage: G is its scene group, solids block bullets, ents are everything that updates or can be hit */
-export const world = { G: null, solids: [], ents: [], hitList: [], hitDirty: true };
+export const world = { G: null, solids: [], ents: [], hitList: [], hitDirty: true, glows: [] };
 
 /* things drawn on the 2D overlay */
 export const overlay = { tracers: [], popups: [], marks: [] };

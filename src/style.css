@@ -69,6 +69,17 @@ button:hover{border-color:var(--ice)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus,var(--lime));outline-offset:2px}
 button:disabled{opacity:.4;cursor:not-allowed}
 .hud-br button{font-size:.95rem;padding:6px 10px 7px}
+#bReload{position:relative;overflow:hidden}
+#bReload .rbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(230,240,241,.16);opacity:0;pointer-events:none}
+#bReload .rzone{position:absolute;z-index:1;top:0;bottom:0;left:55%;width:20%;background:rgba(230,240,241,.3);border-left:2px solid #e6f0f1;border-right:2px solid #e6f0f1}
+#bReload .rprog{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--amber)}
+#bReload.reloading{background:linear-gradient(90deg,rgba(255,178,56,.22) var(--rp,0%),rgba(8,20,25,.72) var(--rp,0%))}
+#bReload.reloading .rbar{opacity:1}
+#bReload.reloading.in-zone{border-color:var(--ice)}
+#bReload.reloading.in-zone .rzone{background:rgba(255,255,255,.5);border-color:#ffffff}
+#bReload.reloading.in-zone .rprog{background:#ffffff}
+#bReload.reloading.missed .rzone{opacity:.25}
+#bReload.flash{border-color:var(--amber);background:rgba(255,178,56,.36);box-shadow:0 0 12px rgba(255,178,56,.55)}
 
 /* ---- menus */
 .screen{position:absolute;inset:0;overflow-y:auto;--focus:var(--paint)}

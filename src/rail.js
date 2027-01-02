@@ -2,6 +2,7 @@ import { rnd, smooth, EYE, REDUCED } from './util.js';
 import { camera, view } from './gfx.js';
 import { game, pl, rail, hooks } from './state.js';
 import { spawnFigure, figGone } from './figures.js';
+import { openDoor } from './props.js';
 import { spawnBoss } from './boss.js';
 import { sfx, ambienceCue } from './audio.js';
 import { saying } from './voice.js';
@@ -46,7 +47,8 @@ export function railUpdate(dt) {
     rail.pos.lerpVectors(rail.fp, rail.tp, k); rail.look.lerpVectors(rail.fl, rail.tl, k);
     if (rail.t >= 1) {
       const n = rail.nodes[rail.i];
-      if (n.cue === 'turn') ambienceCue('snap');
+      const doorPos = n.open ? openDoor(n.open) : null;
+      if (n.arriveCue) ambienceCue(n.arriveCue, doorPos);
       if (n.boss) spawnBoss(n);
       rail.wave = n.w ? startWave(n) : null; rail.phase = 'hold'; rail.hold = 0;
     }

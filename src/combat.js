@@ -2,7 +2,7 @@ import { T } from './three.js';
 import { rnd, clamp, tmpA, tmpB } from './util.js';
 import { camera, view } from './gfx.js';
 import { mat } from './assets.js';
-import { game, pl, world, overlay, hooks, WEAP, HEAT_TIME, mult } from './state.js';
+import { game, pl, world, overlay, hooks, WEAP, HEAT_TIME, ACTIVE_MIN, ACTIVE_MAX, mult } from './state.js';
 import { cancelReloadSound, sfx } from './audio.js';
 import { say } from './voice.js';
 import { burst, boomFx, flashLight } from './effects.js';
@@ -92,18 +92,39 @@ export function explode(p, r, o) {
 export function setWeapon(k) {
   cancelReloadSound();
   const w = WEAP[k];
-  pl.weapon = k; pl.mag = w.mag; pl.reserve = w.reserve === Infinity ? 0 : w.reserve; pl.reload = 0; pl.cool = .15; game.hudDirty = true;
+  pl.weapon = k; pl.mag = w.mag; pl.reserve = w.reserve === Infinity ? 0 : w.reserve;
+  pl.reload = 0; pl.reloading = false; pl.reloadTry = false; pl.reloadFlash = 0; pl.cool = .15;
+  game.hudDirty = true;
 }
 
 export function startReload() {
   if (game.mode !== 'play' || game.paused) return;
   const w = WEAP[pl.weapon];
-  if (pl.reload > 0 || pl.mag >= w.mag) return;
+  if (pl.reloading || pl.reload > 0 || pl.mag >= w.mag) return;
   if (w.reserve !== Infinity && pl.reserve <= 0) { if (pl.mag <= 0) setWeapon('pistol'); return; }
-  pl.reload = pl.reloadDur = w.reload; sfx.reload(w.reload, pl.weapon);
+  pl.reload = pl.reloadDur = w.reload; pl.reloading = true; pl.reloadTry = false;
+  sfx.reload(w.reload, pl.weapon);
+}
+
+/* Player reload press: start a reload, or spend the one active-reload attempt during an active reload. */
+export function reloadInput() {
+  if (game.mode !== 'play' || game.paused) return;
+  if (!pl.reloading || pl.reload <= 0) { startReload(); return; }
+  if (pl.reloadTry) return;
+  pl.reloadTry = true;
+  const k = 1 - pl.reload / pl.reloadDur;
+  if (k >= ACTIVE_MIN && k <= ACTIVE_MAX) {
+    cancelReloadSound();
+    sfx.activeReload();
+    pl.reloadFlash = .28;
+    pl.cool = 0;
+    finishReload();
+  }
 }
 
 export function finishReload() {
+  if (!pl.reloading) return;
+  pl.reloading = false; pl.reload = 0; pl.reloadTry = false;
   const w = WEAP[pl.weapon];
   if (w.reserve === Infinity) pl.mag = w.mag;
   else { const n = Math.min(w.mag - pl.mag, pl.reserve); pl.mag += n; pl.reserve -= n; }
@@ -111,20 +132,34 @@ export function finishReload() {
 }
 
 const ray = new T.Raycaster(), ndc = new T.Vector2();
+const OVERKILL_GRACE = .25;
 
-/* one bullet through screen point (x, y); true when it hit something that counts */
+/* one bullet through screen point (x, y); returns 'hit', 'overkill', or 'miss' */
 function rayShot(x, y, impacts) {
   ndc.set(x / view.W * 2 - 1, -(y / view.H * 2 - 1)); ray.setFromCamera(ndc, camera);
   if (world.hitDirty) rebuildHits();
   const hits = ray.intersectObjects(world.hitList, false);
-  if (!hits.length) return false;
-  const h = hits[0], ent = h.object.userData.ent;
-  if (ent) return ent.alive ? ent.onHit(h.object.userData.zone, h.point, 1) !== false : false;
+  const h = hits[0], ent = h && h.object.userData.ent;
+  if (ent) return ent.alive && ent.onHit(h.object.userData.zone, h.point, 1) !== false ? 'hit' : 'miss';
+  const hitDist = h ? h.distance : Infinity;
+  // For the first 0.25 s after a raider enters dying, follow-up rounds into their hit boxes are neutral.
+  const falling = [];
+  for (const e of world.ents) {
+    if (e.alive && e.type === 'fig' && e.hostile && e.state === 'dying' && e.mesh && e.t <= OVERKILL_GRACE) {
+      e.mesh.updateMatrixWorld(true);
+      for (const p of e.proxies) falling.push(p);
+    }
+  }
+  if (falling.length) {
+    const oh = ray.intersectObjects(falling, false);
+    if (oh.length && oh[0].distance < hitDist) return 'overkill';
+  }
+  if (!h) return 'miss';
   const surface = h.object.userData.surface;
   // Share one impact per surface across the spread. Keep the centre pellet's position first.
   if (impacts.size < 2 && !impacts.has(surface)) { sfx.impact(surface, h.point); impacts.add(surface); }
   burst(h.point, 4, surface === 'water' ? 'snow' : 'spark', 3, .05, .3);
-  return false;
+  return 'miss';
 }
 
 export function shoot() {
@@ -137,10 +172,12 @@ export function shoot() {
   camera.getWorldDirection(tmpA); tmpB.copy(camera.position).addScaledVector(tmpA, 1.5); flashLight(tmpB, 1.5);
   const sp = w.spread * view.H / 720;
   const impacts = new Set();
-  let any = false;
+  let any = false, overkill = false;
   for (let i = 0; i < w.pellets; i++) {
     const a = Math.random() * 6.283, r = (i || w.auto) ? Math.sqrt(Math.random()) * sp : 0;
-    if (rayShot(pl.mx + Math.cos(a) * r, pl.my + Math.sin(a) * r, impacts)) any = true;
+    const res = rayShot(pl.mx + Math.cos(a) * r, pl.my + Math.sin(a) * r, impacts);
+    if (res === 'hit') any = true;
+    else if (res === 'overkill') overkill = true;
   }
   if (game.mode !== 'play') return;
   if (any) {
@@ -148,7 +185,7 @@ export function shoot() {
     game.stats.hits++; game.combo++; overlay.marks.push({ x: pl.mx, y: pl.my, t: .18 });
     // the multiplier went up: a rising blip, and a word from the announcer
     if (mult() > m0) { sfx.combo(mult()); say('combo.' + mult(), { ttl: 1, gap: 10 }); }
-  } else game.combo = 0;
+  } else if (!overkill) game.combo = 0;
   if (pl.mag <= 0 && w.reserve !== Infinity && pl.reserve <= 0) { setWeapon('pistol'); banner('Back to the sidearm', '', 900); say('pistol', { ttl: 1.5 }); }
   else if (pl.mag <= 0) say('reload', { ttl: .8, gap: 8 });
 }

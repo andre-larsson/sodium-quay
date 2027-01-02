@@ -1,9 +1,10 @@
 import { T, V3 } from './three.js';
 import { EYE, clamp } from './util.js';
 import { view } from './gfx.js';
-import { game, world, rail, hooks } from './state.js';
+import { game, pl, world, rail, hooks, mult } from './state.js';
 import { STAGES, loadStage } from './stages.js';
 import { startWave } from './rail.js';
+import { openDoor } from './props.js';
 import { spawnBoss } from './boss.js';
 import { headPos } from './figures.js';
 import { toScreen } from './hud.js';
@@ -39,7 +40,9 @@ window.sodiumQuay = {
     newGame(stage); game.opening = null;   // the opening is said, but the game does not wait for it
     const n = STAGES[stage].rail[node];
     rail.i = node; rail.pos.set(n.p[0], EYE, n.p[1]); rail.look.fromArray(n.l); rail.phase = 'hold'; rail.hold = 0;
-    if (n.cue === 'approach') ambienceCue(n.cue);
+    const doorPos = n.open ? openDoor(n.open) : null;
+    if (n.arriveCue) ambienceCue(n.arriveCue, doorPos);
+    else if (n.cue === 'approach') ambienceCue(n.cue);
     if (n.boss) spawnBoss(n);
     rail.wave = n.w ? startWave(n) : null;
   },
@@ -65,8 +68,39 @@ window.sodiumQuay = {
         if (!specs.length) return;
         cam.position.copy(eye); cam.lookAt(new V3().fromArray(n.l)); cam.updateMatrixWorld();
         specs.forEach((s, wi) => {
-          if (s.from && s.to && !s.p) return;
-          const p = new V3().fromArray(s.p || s.to), tall = s.k === 'heavy' ? 1.18 : 1;
+          const crossing = !!(s.from && s.to && !s.p);
+          if (n.pass && (s.k || 'grunt') !== 'worker' && !crossing) out.push(`S${si} N${ni} W${wi} passing raider has no exit`);
+          const tall = s.k === 'heavy' ? 1.18 : 1;
+          const visibleFrom = (pos, fromEye, camView) => {
+            for (const [nm, hy] of [['head', 1.62 * tall], ['chest', 1.2 * tall]]) {
+              const t = pos.clone(); t.y += hy;
+              const dir = t.clone().sub(fromEye), dist = dir.length(); rc.set(fromEye, dir.normalize());
+              const h = rc.intersectObjects(world.solids, false);
+              if (h.length && h[0].distance < dist - .15) return { ok: false, nm, hit: h[0].point };
+              const q = t.clone().project(camView);
+              if (nm === 'head' && (Math.abs(q.x) > .9 || Math.abs(q.y) > .88)) return { ok: false, off: q };
+            }
+            return { ok: true };
+          };
+          if (crossing) {
+            const a = new V3().fromArray(s.from), b = new V3().fromArray(s.to);
+            const next = n.pass && st.rail[ni + 1];
+            const views = [{ eye, look: new V3().fromArray(n.l) }];
+            if (next) {
+              const e2 = new V3(next.p[0], EYE, next.p[1]), l2 = new V3().fromArray(next.l);
+              views.push({ eye: eye.clone().lerp(e2, .5), look: views[0].look.clone().lerp(l2, .5) });
+            }
+            let seen = false;
+            for (const v of views) {
+              cam.position.copy(v.eye); cam.lookAt(v.look); cam.updateMatrixWorld();
+              for (const u of [.25, .5, .75]) if (visibleFrom(a.clone().lerp(b, u), v.eye, cam).ok) { seen = true; break; }
+              if (seen) break;
+            }
+            cam.position.copy(eye); cam.lookAt(new V3().fromArray(n.l)); cam.updateMatrixWorld();
+            if (!seen) out.push(`S${si} N${ni} W${wi} ${s.k || 'grunt'} crossing path never visible`);
+            return;
+          }
+          const p = new V3().fromArray(s.p || s.to);
           for (const [nm, hy] of [['head', 1.62 * tall], ['chest', 1.2 * tall]]) {
             const t = p.clone(); t.y += hy;
             const dir = t.clone().sub(eye), dist = dir.length(); rc.set(eye, dir.normalize());
@@ -147,6 +181,9 @@ window.sodiumQuay = {
 
   state: () => ({
     mode: game.mode, stage: game.stage, node: rail.i, phase: rail.phase, score: game.score, health: game.health, time: game.time,
-    ents: world.ents.filter(e => e.alive).length, left: rail.wave ? rail.wave.left : null, opening: !!game.opening
+    combo: game.combo, mult: mult(), diff: game.diff, mag: pl.mag, reserve: pl.reserve,
+    reloading: pl.reloading, reload: pl.reload, reloadTry: pl.reloadTry,
+    ents: world.ents.filter(e => e.alive).length, glows: world.glows.length,
+    left: rail.wave ? rail.wave.left : null, opening: !!game.opening
   })
 };

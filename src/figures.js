@@ -16,7 +16,8 @@ import { addScore, hurt, launch, tracer } from './combat.js';
      k     'grunt' (default) | 'heavy' | 'thrower' | 'worker'
      p     [x, y, z] where the figure stands; y is the floor height there
      from  start point; the figure runs from it to p. Without it the figure rises in place.
-     to    with from and no p: a worker who runs across and leaves safe
+     to    with from and no p: runs across and exits cleanly (workers score safe, raiders vanish)
+     speed optional running speed in m/s
      d     delay in seconds after the wave starts
      c     'crate' | 'bar': cover placed in front of p when the stage loads
      roof  rises out of the box it stands on (drop 1.95 m)
@@ -115,9 +116,8 @@ function figAppear(e) {
 }
 
 function figArrive(e) {
-  if (e.leaving) { figGone(e, true); return; }
+  if (e.leaving || (e.s.from && !e.s.p)) { figGone(e, !e.hostile); return; }
   if (e.hostile) { e.state = 'aim'; e.warned = false; e.aimDur = e.aimT = aimTime(e.kind) * (e.shots ? .8 : 1); }
-  else if (e.s.from && !e.s.p) { figGone(e, true); return; }
   else e.state = 'cower';
   e.t = 0;
 }
@@ -193,7 +193,8 @@ function figUpdate(e, dt) {
       break;
     }
     case 'run': {
-      const d = e.dest || e.p, dx = d.x - m.x, dz = d.z - m.z, L = Math.hypot(dx, dz), sp = (e.hostile ? 3.9 : 4.6) * dt;
+      const d = e.dest || e.p, dx = d.x - m.x, dz = d.z - m.z, L = Math.hypot(dx, dz);
+      const sp = (e.s.speed || (e.hostile ? (e.s.from && !e.s.p ? 5 : 3.9) : 4.6)) * dt;
       e.walk += dt * 11;
       const sw = Math.sin(e.walk) * .2, lg = g.userData.legs; lg[0].position.z = sw; lg[1].position.z = -sw;
       if (L <= sp) { m.x = d.x; m.z = d.z; lg[0].position.z = lg[1].position.z = 0; figArrive(e); }
@@ -201,6 +202,9 @@ function figUpdate(e, dt) {
       break;
     }
     case 'aim': {
+      // start the attack countdown only once the raider is in view
+      tmpA.copy(m).sub(camera.position); camera.getWorldDirection(tmpB);
+      if (tmpA.dot(tmpB) <= 0) break;
       // e.tele (0..1) drives the closing brackets on the overlay
       e.aimT -= dt; e.tele = clamp(1 - e.aimT / e.aimDur, .01, 1);
       // the brackets flash for the last quarter: a double beep from where the raider stands

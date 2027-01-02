@@ -9,7 +9,7 @@ import { musicFollow } from './music.js';
 import { fxUpdate, snowUpdate } from './effects.js';
 import { shoot, finishReload } from './combat.js';
 import { railUpdate, camUpdate } from './rail.js';
-import { hudDraw, heatDraw, drawFx } from './hud.js';
+import { hudDraw, heatDraw, reloadDraw, drawFx } from './hud.js';
 import { toTitle, setMute } from './flow.js';
 import { syncDifficulty } from './input.js';
 
@@ -29,10 +29,10 @@ function frame(ts) {
   } else if (!game.paused) {
     game.time += dt;
     if (game.mode === 'play') {
-      pl.cool = Math.max(0, pl.cool - dt); pl.kick = Math.max(0, pl.kick - dt * 6);
+      pl.cool = Math.max(0, pl.cool - dt); pl.kick = Math.max(0, pl.kick - dt * 6); pl.reloadFlash = Math.max(0, pl.reloadFlash - dt);
       game.invuln = Math.max(0, game.invuln - dt); game.vig = Math.max(0, game.vig - dt * 1.6);
       if (game.heat > 0) { const h = game.heat; game.heat = Math.max(0, h - dt); if (h > HEAT_FADE && game.heat <= HEAT_FADE) sfx.heatOff(); }
-      if (pl.reload > 0) { pl.reload -= dt; if (pl.reload <= 0) finishReload(); }
+      if (pl.reload > 0) { pl.reload = Math.max(0, pl.reload - dt); if (pl.reload <= 0) finishReload(); }
       railUpdate(dt);
     }
     // railUpdate can end the stage, so check the mode again
@@ -49,7 +49,7 @@ function frame(ts) {
   soundtrack(game.time - t0);
   // the heat sight: on while its timer runs, with a burst of static as it switches on; it fades out as the timer ends
   const heat = game.mode === 'play' ? game.heat : 0;
-  heatDraw(heat);
+  heatDraw(heat); reloadDraw();
   render(game.time, game.mode === 'title' ? 1 : smooth(Math.min(1, heat / HEAT_FADE)), heat > 0 ? Math.max(1 - (HEAT_TIME - heat) / .3, 0) : 0);
   drawFx(game.paused ? 0 : dt);
 }

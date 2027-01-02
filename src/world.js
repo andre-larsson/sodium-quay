@@ -36,8 +36,16 @@ export function strut(g, geo, w, m, a, b) {
 
 /* a soft light; fog = false for far beacons that must show through the fog */
 export function glow(x, y, z, color, size, parent, fog) {
-  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: fog !== false }));
+  const m = new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: fog !== false });
+  world.glows.push(m);
+  const s = new T.Sprite(m);
   s.scale.set(size, size, 1); s.position.set(x, y, z); (parent || world.G).add(s); return s;
+}
+
+/* dispose every per-stage SpriteMaterial created by glow(); keeps the shared glowTex alive */
+export function clearGlows() {
+  for (const m of world.glows) m.dispose();
+  world.glows.length = 0;
 }
 
 /* a pool of lamp light painted on the ground */

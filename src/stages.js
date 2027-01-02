@@ -4,8 +4,8 @@ import { scene, hemi, moon, heatView, LIGHT_K } from './gfx.js';
 import { mat, tiled, ribTex, crateTex, wrapTex, groundTex, grainTex, PLANE } from './assets.js';
 import { game, world, overlay } from './state.js';
 import { clearParticles, snow } from './effects.js';
-import { box, ground, glow, sign } from './world.js';
-import { container, stack, backStack, crate, barrier, drum, supply, lampHead, lampPost, glassPane, farCrane, forklift } from './props.js';
+import { box, ground, glow, clearGlows, sign } from './world.js';
+import { container, ambushContainer, stack, backStack, crate, barrier, drum, supply, lampHead, lampPost, glassPane, farCrane, forklift } from './props.js';
 
 /* Stages. Each has a build() that places scenery, and a rail: the list of points the camera walks to.
 
@@ -15,7 +15,10 @@ import { container, stack, backStack, crate, barrier, drum, supply, lampHead, la
      t     seconds for the move to this node (default: from the distance)
      wait  seconds to stand here when there is no wave
      w     the wave: spawn specs, see figures.js. The walk goes on when every raider is down.
+     pass  true = passing wave; the walk continues without waiting for kills (raiders need a from/to exit)
      cue   soundscape change on the walk to this node
+     arriveCue  soundscape change on arrival at this node
+     open  id of an ambushContainer whose doors swing open on arrival
      boss  1 = the gunboat appears here
      crew  with boss: two lists of spawn specs, the raiders that come onto the pier as the gunboat's health
            falls below two thirds and below one third (boss.js)
@@ -28,12 +31,19 @@ function buildYard() {
   ground(0x2b363c, 600);
   const R = rng(7), P = 6.2, L = i => -P * i;
   // lane A runs toward -z between two container walls; a height of 0 is a gap raiders step out of
-  const LH = [2, 2, 1, 0, 2, 0, 1, 2, 0, 2, 3, 2, 2], RH = [1, 2, 2, 2, 0, 0, 2, 3, 0, 2, 1];
+  const LH = [2, 2, 1, 0, 2, 0, 1, 2, 0, 2, 3, 0, 2], RH = [1, 2, 2, 2, 0, 0, 2, 3, 0, 2, 1];
   for (let i = -1; i <= 12; i++) { stack(R, -5.42, L(i), false, i < 0 ? 2 : LH[i]); backStack(R, -8, L(i), false); }
   for (let i = -1; i <= 10; i++) { stack(R, 5.42, L(i), false, i < 0 ? 2 : RH[i]); backStack(R, 8, L(i), false); }
-  // lane B turns right and runs toward +x at z = -70.4
+  // lane B turns right and runs toward +x at z = -70.4; bay j = 2 holds the ambush container facing the lane
   const NH = [2, 3, 2, 2, 0, 3, 2, 2, 0, 3, 2];
-  for (let j = -1; j <= 10; j++) { const x = -3.3 + P * j; stack(R, x, -75.6, true, j < 0 ? 3 : NH[j]); backStack(R, x, -78.2, true); }
+  for (let j = -1; j <= 10; j++) {
+    if (j === 2) continue;
+    const x = -3.3 + P * j; stack(R, x, -75.6, true, j < 0 ? 3 : NH[j]); backStack(R, x, -78.2, true);
+  }
+  stack(R, 7.2, -77.38, false, 2);
+  ambushContainer(9.75, 0, -77.38, 1, 'yard-ambush');
+  container(9.75, 2.6, -77.38, false, 4); box(2.3, .07, 5.8, 0xdfeaf0, 9.75, 5.2, -77.38, { solid: false });
+  box(1.25, 5.2, 6, 0, 11.65, 0, -77.38, { mat: mat(0x2c4a6e, { map: ribTex }) });
   const SH = [2, 3, 0, 2, 2, 0, 2, 2, 2];
   for (let j = 0; j <= 8; j++) { const x = 9.9 + P * j; stack(R, x, -65.2, true, SH[j]); backStack(R, x, -62.6, true); }
   // lane paint and snow drifts
@@ -45,7 +55,7 @@ function buildYard() {
     else box(2 + R() * 3, .13, .9 + R(), 0x93a7b0, 8 + R() * 48, 0, -70.4 + s * 3.5, { solid: false });
   }
   for (let k = 0; k < 5; k++) { const s = k % 2 ? 1 : -1; lampPost(s * 3.95, -9.3 - 12.4 * k, -s, 0); }
-  lampPost(8, -74.1, 0, 1); lampPost(20, -66.7, 0, -1); lampPost(33, -74.1, 0, 1); lampPost(45, -66.7, 0, -1);
+  lampPost(13.2, -74.0, 0, 1); lampPost(20, -66.7, 0, -1); lampPost(33, -74.1, 0, 1); lampPost(45, -66.7, 0, -1);
   // Shed C facade at the east end
   box(2, 16, 46, 0, 64, 0, -70.4, { mat: mat(0x26363f, { map: ribTex }) });
   box(.3, 6, 8, 0x0b1216, 62.9, 0, -70.4); box(.34, .4, 8.8, 0xffb238, 62.9, 6, -70.4, { solid: false, basic: 1 });
@@ -143,8 +153,14 @@ export const STAGES = [
     { p: [0, -16], l: [0, 1.8, -42], w: [{ p: [-4.7, 5.2, -43.4], roof: 1 }, { k: 'worker', from: [-6.2, 0, -31], to: [6.2, 0, -31], d: .8 }, { p: [1.9, 0, -36], c: 'bar', d: 1.6 }] },
     { p: [0, -30], l: [-1, 1.8, -52], w: [{ k: 'heavy', p: [-2.2, 0, -49.6], from: [-6.2, 0, -49.6] }, { p: [2.2, 0, -44], c: 'crate', d: .8 }, { p: [4.7, 5.2, -55.8], roof: 1, d: 1.5 }, { k: 'worker', p: [-2.6, 0, -40.5], c: 'bar', d: 2 }] },
     { p: [0, -46], l: [1, 1.9, -66], w: [{ k: 'thrower', p: [-2.2, 0, -64], c: 'crate' }, { p: [2.5, 0, -67.5], from: [7, 0, -69], d: 1 }, { p: [-2.5, 5.2, -75.1], roof: 1, d: 2 }] },
-    { p: [0, -60], l: [20, 1.6, -70.4], t: 2.4, cue: 'turn' },
-    { p: [3, -70.4], l: [30, 1.7, -70.4], w: [{ p: [12, 0, -72.2], c: 'crate' }, { p: [16, 0, -68.6], c: 'crate', d: .7 }, { p: [28.5, 5.2, -65.7], roof: 1, d: 1.4 }, { k: 'worker', from: [21.9, 0, -76.4], to: [21.9, 0, -64.4], d: 2 }] },
+    { p: [0, -60], l: [8, 1.6, -70.4], t: 2.4, cue: 'turn', pass: true, w: [{ k: 'worker', from: [8.2, 0, -69.2], to: [-6.2, 0, -68.2] }] },
+    { p: [3, -70.4], l: [30, 1.7, -70.4], arriveCue: 'snap', open: 'yard-ambush', w: [
+      { p: [6.8, 0, -69.7], from: [9.75, 0, -75.2], d: .15, speed: 4.6 },
+      { k: 'worker', p: [8.8, 0, -72.2], from: [9.75, 0, -75.2], d: 1.25 },
+      { p: [28.5, 5.2, -65.7], roof: 1, d: 1.8 },
+      { p: [17.5, 0, -69.2], c: 'crate', d: 2.3 }
+    ] },
+    { p: [10, -70.4], l: [36, 1.7, -70.4], pass: true, w: [{ from: [21.9, 0, -76.4], to: [21.9, 0, -64.4] }] },
     { p: [18, -70.4], l: [40, 1.7, -70.4], w: [{ k: 'heavy', p: [38, 0, -69], from: [40.9, 0, -64.6], d: .5 }, { p: [30, 0, -72.6], c: 'bar' }, { k: 'thrower', p: [34, 0, -68.2], c: 'crate', d: 1.5 }, { p: [40.1, 5.2, -75.1], roof: 1, d: 2.5 }] },
     { p: [34, -70.4], l: [56, 2.2, -70.4], w: [{ k: 'heavy', p: [45.5, 0, -72.2], from: [46.3, 0, -76.3] }, { p: [53.3, 5.2, -65.7], roof: 1, d: 1 }, { p: [49, 0, -69.2], c: 'bar', d: .6 }, { p: [51.5, 0, -72], c: 'bar', d: 1.8 }, { k: 'worker', p: [43, 0, -67.6], c: 'bar', d: .3 }] },
     { p: [46, -70.4], l: [64, 3, -70.4] }
@@ -174,6 +190,7 @@ export const STAGES = [
 /* Throw away the current stage and build stage i, with the cover its waves ask for. */
 export function loadStage(i) {
   heatView(false); game.heat = 0;
+  clearGlows();
   if (world.G) scene.remove(world.G);
   world.G = new T.Group(); scene.add(world.G);
   world.solids = []; world.ents = []; world.hitDirty = true;

@@ -1,7 +1,7 @@
 import { V3 } from './three.js';
-import { $, tmpA } from './util.js';
+import { $, clamp, tmpA } from './util.js';
 import { camera, fx, view, wrap, viewWindow } from './gfx.js';
-import { game, pl, world, overlay, WEAP, HEAT_TIME, mult } from './state.js';
+import { game, pl, world, overlay, WEAP, HEAT_TIME, ACTIVE_MIN, ACTIVE_MAX, mult } from './state.js';
 import { clatter, sheetShow } from './menu.js';
 
 /* The DOM HUD (score, health, ammo), the menu screens, and the 2D canvas over the 3D view. */
@@ -48,6 +48,21 @@ export function heatDraw(s) {
   const k = Math.ceil(s / HEAT_TIME * 100);
   if (k === heatShown) return;
   heatShown = k; $('heat').hidden = k <= 0; $('heatFill').style.width = k + '%';
+}
+
+/* The Reload button's active-reload progress bar and flash, for touch and mouse alike. */
+export function reloadDraw() {
+  const b = $('bReload'), p = b.querySelector('.rprog');
+  const active = game.mode === 'play' && pl.reloading && pl.reload > 0;
+  const k = active ? clamp(1 - pl.reload / pl.reloadDur, 0, 1) : 0;
+  const inZone = active && !pl.reloadTry && k >= ACTIVE_MIN && k <= ACTIVE_MAX;
+  b.classList.toggle('reloading', active);
+  b.classList.toggle('in-zone', inZone);
+  b.classList.toggle('missed', active && pl.reloadTry);
+  b.classList.toggle('flash', game.mode === 'play' && pl.reloadFlash > 0);
+  const pct = (k * 100).toFixed(1) + '%';
+  b.style.setProperty('--rp', pct);
+  if (p) p.style.width = pct;
 }
 
 /* ---- overlay canvas */
@@ -119,7 +134,27 @@ export function drawFx(dt) {
     fx.stroke();
     fx.fillStyle = '#ff5a36'; fx.fillRect(x - 1.5, y - 1.5, 3, 3);
     if (pl.reload > 0) {
-      fx.strokeStyle = '#ffb238'; fx.lineWidth = 3; fx.beginPath(); fx.arc(x, y, r + 11, -1.571, -1.571 + 6.283 * (1 - pl.reload / pl.reloadDur)); fx.stroke();
+      const rr = r + 11, a0 = -Math.PI / 2, tau = Math.PI * 2;
+      const k = clamp(1 - pl.reload / pl.reloadDur, 0, 1);
+      const a1 = a0 + tau * ACTIVE_MIN, a2 = a0 + tau * ACTIVE_MAX;
+      const inZone = !pl.reloadTry && k >= ACTIVE_MIN && k <= ACTIVE_MAX;
+      // full reload ring track
+      fx.strokeStyle = 'rgba(230,240,241,.22)'; fx.lineWidth = 2; fx.beginPath(); fx.arc(x, y, rr, 0, tau); fx.stroke();
+      // marked active-reload segment and bounding ticks
+      fx.strokeStyle = pl.reloadTry ? 'rgba(142,163,174,.32)' : inZone ? '#ffffff' : 'rgba(230,240,241,.75)';
+      fx.lineWidth = inZone ? 6 : 4; fx.beginPath(); fx.arc(x, y, rr, a1, a2); fx.stroke();
+      fx.lineWidth = 2; fx.beginPath();
+      for (const a of [a1, a2]) {
+        const ca = Math.cos(a), sa = Math.sin(a);
+        fx.moveTo(x + ca * (rr - 4.5), y + sa * (rr - 4.5)); fx.lineTo(x + ca * (rr + 4.5), y + sa * (rr + 4.5));
+      }
+      fx.stroke();
+      // current reload progress arc
+      fx.strokeStyle = inZone ? '#ffffff' : '#ffb238'; fx.lineWidth = 3; fx.beginPath(); fx.arc(x, y, rr, a0, a0 + tau * k); fx.stroke();
+    } else if (pl.reloadFlash > 0) {
+      const f = pl.reloadFlash / .28, rr = r + 11 + (1 - f) * 8;
+      fx.strokeStyle = 'rgba(255,226,168,' + f.toFixed(2) + ')'; fx.lineWidth = 3.5 * f + 1;
+      fx.beginPath(); fx.arc(x, y, rr, 0, 6.283); fx.stroke();
     } else if (pl.mag <= 0) {
       fx.font = '700 18px "Big Shoulders Display","Arial Narrow",sans-serif'; fx.fillStyle = '#ffb238'; fx.fillText('RELOAD', x, y + r + 28);
     }

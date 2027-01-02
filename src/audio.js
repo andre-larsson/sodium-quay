@@ -268,15 +268,15 @@ function creak(t, d, hz) {
   }
 }
 
-export function ambienceCue(cue) {
+export function ambienceCue(cue, pos) {
   const b = bed, t = now(); if (!b) return;
   if (cue === 'turn' && b.kind === 'yard') {
     b.quiet = true;
     b.wind.gain.cancelScheduledValues(t);
     b.wind.gain.setTargetAtTime(.08, t, .4);
-  } else if (cue === 'snap' && b.quiet) {
+  } else if (cue === 'snap' && b.kind === 'yard') {
     b.quiet = false;
-    latch(t, strip(.65, 0, 1, b.mix), true);
+    latch(t, strip(pos ? place(pos).pan : -.55, 0, 1, b.mix), true);
     b.detail = t + rnd(4, 8);
     b.wind.gain.setTargetAtTime(1, t, .95);
   } else if (cue === 'blackout' && b.kind === 'shed' && !b.blackout) {
@@ -447,9 +447,25 @@ export const sfx = {
       stopReload = play(name, d, 1, AU.sounds[name].duration / dur);
       return;
     }
-    nz(t, .035, 'highpass', 2500, 4200, .32, d); tn(t, .03, 'square', 260, 180, .07, d);
-    nz(t + dur * .5, .05, 'highpass', 1700, 3200, .4, d); tn(t + dur * .5, .04, 'square', 190, 140, .1, d);
-    nz(t + dur * .84, .07, 'bandpass', 2600, 1200, .36, d, 2); nz(t + dur * .93, .03, 'highpass', 3000, 5000, .34, d); tn(t + dur * .93, .05, 'square', 700, 950, .05, d);
+    const g = strip(0, 0, 1, d);
+    const stop = () => {
+      if (!running.delete(stop)) return;
+      g.gain.cancelScheduledValues(now());
+      g.gain.setTargetAtTime(0, now(), .008);
+    };
+    running.add(stop);
+    stopReload = stop;
+    nz(t, .035, 'highpass', 2500, 4200, .32, g); tn(t, .03, 'square', 260, 180, .07, g);
+    nz(t + dur * .5, .05, 'highpass', 1700, 3200, .4, g); tn(t + dur * .5, .04, 'square', 190, 140, .1, g);
+    nz(t + dur * .84, .07, 'bandpass', 2600, 1200, .36, g, 2); nz(t + dur * .93, .03, 'highpass', 3000, 5000, .34, g); tn(t + dur * .93, .05, 'square', 700, 950, .05, g);
+  },
+  /* active reload succeeded: crisp magazine seat and slide snap */
+  activeReload() {
+    const t = now(), d = strip(0, .14); if (!d) return;
+    nz(t, .028, 'highpass', 3200, 5800, .4, d);
+    tn(t, .04, 'square', 640, 960, .11, d);
+    nz(t + .036, .045, 'bandpass', 3400, 1800, .36, d, 2.2);
+    tn(t + .04, .085, 'triangle', 1240, 1580, .11, d);
   },
   empty() { const t = now(); nz(t, .025, 'highpass', 4200, 6500, .3); tn(t, .03, 'square', 1300, 900, .05); },
   /* an explosion: a crack, a long low roar, and debris coming down */

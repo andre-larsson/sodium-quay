@@ -53,7 +53,7 @@ const OPENING_TTL = { title: 5, stage: 8, radio: 14 };
 export function beginStage(i, fresh) {
   sfxHush(); loadStage(i);
   game.stage = i; game.mode = 'play'; game.paused = false; game.score0 = game.score; game.combo = 0; game.invuln = 0; game.vig = 0; game.shake = 0;
-  game.stats = newStats(); pl.reload = 0; pl.held = false;
+  game.stats = newStats(); pl.reload = 0; pl.reloading = false; pl.reloadTry = false; pl.reloadFlash = 0; pl.held = false;
   railStart(STAGES[i]);
   startAmbience(STAGES[i].ambience);
   $('stageLbl').textContent = (i + 1) + '/' + STAGES.length + ' · ' + STAGES[i].name;
